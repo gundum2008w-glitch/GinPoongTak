@@ -182,6 +182,8 @@ const FIREBASE_CONFIG = {
   appId: ""
 };
 const FB_VER = "10.12.2";
+// จุดเริ่มต้นของแผนที่เมื่อยังไม่มีหมุด (Southern Ontario, Canada)
+const DEFAULT_VIEW = { lat: 43.2, lng: -80.4, zoom: 7 };
 
 /* ============ ค่าคงที่ ============ */
 const CUISINES = [
@@ -527,7 +529,7 @@ let map, layer;
 function renderMap() {
   if (!window.L) { $('#map').innerHTML = '<div class="empty">โหลดแผนที่ไม่ได้ (ต้องต่ออินเทอร์เน็ต)</div>'; return; }
   if (!map) {
-    map = L.map('map', { zoomControl: false }).setView([13.75, 100.5], 5);
+    map = L.map('map', { zoomControl: false }).setView([DEFAULT_VIEW.lat, DEFAULT_VIEW.lng], DEFAULT_VIEW.zoom);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
     layer = L.layerGroup().addTo(map);
   }
@@ -665,6 +667,7 @@ function placeForm(p) {
     let marker = null;
     const setLoc = (lat, lng, zoom = 16) => {
       f.lat = lat; f.lng = lng;
+      try { localStorage.setItem('aroi_lastpin', JSON.stringify({ lat, lng })); } catch (e) {}
       $('#locTxt').textContent = `📌 ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
       if (!formMap) return;
       if (marker) marker.setLatLng([lat, lng]);
@@ -675,8 +678,11 @@ function placeForm(p) {
     if (window.L) {
       formMap = L.map('fMap', { zoomControl: false, attributionControl: false });
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(formMap);
-      const start = f.lat != null ? [f.lat, f.lng] : S.myPos ? [S.myPos.lat, S.myPos.lng] : [13.75, 100.5];
-      formMap.setView(start, f.lat != null || S.myPos ? 15 : 5);
+      let last = null; try { last = JSON.parse(localStorage.getItem('aroi_lastpin')); } catch (e) {}
+      if (f.lat != null) formMap.setView([f.lat, f.lng], 15);
+      else if (S.myPos) formMap.setView([S.myPos.lat, S.myPos.lng], 15);
+      else if (last) formMap.setView([last.lat, last.lng], 13);
+      else formMap.setView([DEFAULT_VIEW.lat, DEFAULT_VIEW.lng], DEFAULT_VIEW.zoom);
       formMap.on('click', e => setLoc(e.latlng.lat, e.latlng.lng, null));
       setTimeout(() => formMap && formMap.invalidateSize(), 120);
     } else $('#fMap').classList.add('hide');
