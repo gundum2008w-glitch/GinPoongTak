@@ -190,6 +190,8 @@ const FIREBASE_CONFIG = {
   appId: "1:150682512205:web:66a25a18ef56326d40a504"
 };
 const FB_VER = "10.12.2";
+// Cloudflare Worker สำหรับแปลงลิงก์สั้น maps.app.goo.gl → ลิงก์เต็ม (ว่าง = ปิด) ดู worker.js
+const LINK_RESOLVER = "";
 // จุดเริ่มต้นของแผนที่เมื่อยังไม่มีหมุด (Southern Ontario, Canada)
 const DEFAULT_VIEW = { lat: 43.2, lng: -80.4, zoom: 7 };
 
@@ -735,8 +737,16 @@ function placeForm(p) {
     if (f.lat != null) setLoc(f.lat, f.lng);
 
     const urlIn = $('#fUrl');
-    const onUrl = () => {
-      const r = parseShared(urlIn.value), hint = $('#urlHint'); hint.textContent = '';
+    const onUrl = async () => {
+      let r = parseShared(urlIn.value); const hint = $('#urlHint'); hint.textContent = '';
+      if (r.short && LINK_RESOLVER) {
+        hint.textContent = 'กำลังอ่านลิงก์…';
+        try {
+          const j = await (await fetch(LINK_RESOLVER + '?u=' + encodeURIComponent(r.url))).json();
+          if (j.url) { const full = parseShared(j.url); r = { ...full, name: r.name || full.name, address: r.address, url: r.url }; }
+        } catch (e) {}
+        hint.textContent = '';
+      }
       if (r.url) urlIn.value = r.url;
       if (r.name && !$('#fName').value.trim()) $('#fName').value = r.name;
       if (r.address && !$('#fAddr').value.trim()) $('#fAddr').value = r.address;
