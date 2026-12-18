@@ -1,56 +1,90 @@
-// กินพุงแตก — Link resolver (Cloudflare Worker) v2
+// กินพุงแตก — Link resolver (Cloudflare Worker) v3
 // แปลงลิงก์สั้นของ Google Maps (maps.app.goo.gl) → { url, name, lat, lng }
-// GET https://<worker>.workers.dev/?u=https://maps.app.goo.gl/xxxx
+// GET https://<worker>.workers.dev/?u=https://maps.app.goo.gl/xxxx   (เพิ่ม &debug=1 เพื่อดูรายละเอียด)
 const ALLOWED_ORIGIN = "https://gundum2008w-glitch.github.io";
 const ALLOWED_HOSTS = /^(maps\.app\.goo\.gl|goo\.gl|g\.co)$/;
-const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
-const HDRS = { "User-Agent": UA, "Accept-Language": "en-CA,en;q=0.9", "Cookie": "CONSENT=YES+; SOCS=CAI" };
+const HDRS = {
+  "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+  "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+  "Accept-Language": "en-CA,en;q=0.9",
+  "Cookie": "CONSENT=YES+; SOCS=CAI"
+};
 
 function coordsFrom(s) {
-  let m = s.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)
-       || s.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)
-       || s.match(/[?&](?:q|ll|center|query)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/i)
-       || s.match(/center=(-?\d+\.\d+)%2C(-?\d+\.\d+)/i);
-  return m ? { lat: +m[1], lng: +m[2] } : null;
+  const m = s.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)
+         || s.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)
+         || s.match(/[?&](?:q|ll|center|query)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/i)
+         || s.match(/center=(-?\d+\.\d+)%2C(-?\d+\.\d+)/i);
+  if (m) return { lat: +m[1], lng: +m[2] };
+  const a = s.match(/APP_INITIALIZATION_STATE=\[\[\[[\d.]+,(-?\d+\.\d+),(-?\d+\.\d+)\]/);
+  return a ? { lat: +a[2], lng: +a[1] } : null;
 }
+function nameFrom(url, html) {
+  const u = safeDecode(url);
+  let m = u.match(/\/place\/([^/@?]+)/);
+  if (m) return m[1].replace(/\+/g, " ");
+  try { const q = new URL(url).searchParams.get("q"); if (q && !/^-?\d+\.\d+,/.test(q)) return q; } catch {}
+  if (html) {
+    m = html.match(/<meta[^>]+(?:property|itemprop)="(?:og:title|name)"[^>]+content="([^"]+)"/i) || html.match(/<title>([^<]+)<\/title>/i);
+    if (m && !/^Google Maps$/i.test(m[1].trim())) return m[1].replace(/\s*[·-]\s*Google Maps\s*$/i, "").split(" · ")[0];
+  }
+  return null;
+}
+const safeDecode = s => { try { return decodeURIComponent(s); } catch { return s; } };
+const unesc = s => s.replace(/\\u003d/g, "=").replace(/\\u0026/g, "&").replace(/&amp;/g, "&").replace(/\\\//g, "/");
 
 export default {
   async fetch(req) {
-    const cors = { "Access-Control-Allow-Origin": ALLOWED_ORIGIN, "Content-Type": "application/json" };
-    const out = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: cors });
+    const params = new URL(req.url).searchParams, debug = params.get("debug") === "1";
+    const cors = { "Access-Control-Allow-Origin": ALLOWED_ORIGIN, "Content-Type": "application/json; charset=utf-8" };
+    const dbg = { hops: [] };
+    const out = (o, status = 200) => new Response(JSON.stringify(debug ? { ...o, debug: dbg } : o), { status, headers: cors });
     try {
       let start;
-      try { start = new URL(new URL(req.url).searchParams.get("u") || ""); } catch { return out({ error: "bad url" }, 400); }
+      try { start = new URL(params.get("u") || ""); } catch { return out({ error: "bad url" }, 400); }
       if (!ALLOWED_HOSTS.test(start.hostname)) return out({ error: "host not allowed" }, 403);
 
-      // 1) ตามลิงก์ redirect
+      // 1) ตาม redirect ทีละขั้น
       let cur = start.toString();
       for (let i = 0; i < 8; i++) {
         const r = await fetch(cur, { redirect: "manual", headers: HDRS });
         const loc = r.headers.get("location");
+        dbg.hops.push({ url: cur, status: r.status, location: loc });
         if (!loc) break;
         cur = new URL(loc, cur).toString();
-        if (coordsFrom(cur)) break;
+        if (coordsFrom(safeDecode(cur))) break;
+      }
+      let c = coordsFrom(safeDecode(cur)), nm = nameFrom(cur);
+
+      // 2) ยังไม่ครบ → ให้ fetch ตาม redirect เอง แล้วอ่าน URL ปลายทาง + HTML
+      if (!c || !nm) {
+        const r = await fetch(start.toString(), { redirect: "follow", headers: HDRS });
+        let html = unesc(await r.text());
+        dbg.follow = { status: r.status, url: r.url, len: html.length, head: html.slice(0, 400) };
+        if (r.url && !/goo\.gl/.test(new URL(r.url).hostname)) cur = r.url;
+        // หน้าแบบ JS/meta redirect → หา URL google.com/maps ในหน้าแล้วเปิดต่อ
+        const inner = html.match(/https:\/\/(?:www\.|maps\.)?google\.[a-z.]+\/maps[^"'\s<>\\]+/);
+        if (inner) {
+          dbg.inner = inner[0];
+          if (!c) c = coordsFrom(safeDecode(inner[0]));
+          if (!nm) nm = nameFrom(inner[0]);
+          if ((!c || !nm) && !coordsFrom(safeDecode(inner[0]))) {
+            const r2 = await fetch(inner[0], { headers: HDRS });
+            const h2 = unesc(await r2.text());
+            dbg.inner_fetch = { status: r2.status, len: h2.length };
+            html += h2;
+          }
+          if (/\/maps/.test(inner[0]) && /goo\.gl/.test(cur)) cur = inner[0];
+        }
+        if (!c) c = coordsFrom(safeDecode(cur)) || coordsFrom(html.slice(0, 400000));
+        if (!nm) nm = nameFrom(cur, html);
       }
       const res = { url: cur };
-      let c = coordsFrom(decodeURIComponent(cur));
-      let nm = (decodeURIComponent(cur).match(/\/place\/([^/@?]+)/) || [])[1];
-      if (!nm) { const q = new URL(cur).searchParams.get("q"); if (q && !/^-?\d+\.\d+,/.test(q)) nm = q; }
-
-      // 2) ยังไม่ได้พิกัด → อ่านจากหน้า HTML (og:image staticmap center / og:title)
-      if (!c || !nm) {
-        const html = await (await fetch(cur, { headers: HDRS })).text();
-        if (!c) c = coordsFrom(html.slice(0, 200000));
-        if (!nm) {
-          const t = html.match(/<meta[^>]+property="og:title"[^>]+content="([^"]+)"/i) || html.match(/<title>([^<]+)<\/title>/i);
-          if (t) nm = t[1].replace(/\s*[·-]\s*Google Maps\s*$/i, "").split(" · ")[0];
-        }
-      }
       if (c) Object.assign(res, c);
-      if (nm) res.name = nm.replace(/\+/g, " ").trim();
+      if (nm) res.name = nm.trim();
       return out(res);
     } catch (e) {
-      return out({ error: String(e && e.message || e) }, 500);
+      return out({ error: String((e && e.message) || e) }, 500);
     }
   }
 };
