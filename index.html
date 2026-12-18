@@ -107,6 +107,14 @@ label input:focus,label textarea:focus{border-color:var(--acc)}
 .chip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 11px;font-size:14px}
 .chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .loc{margin-top:12px}
+.namebox{position:relative}
+.namebox input{padding-right:58px!important}
+.namebox .go{position:absolute;right:6px;bottom:6px;width:44px;height:36px;border:0;border-radius:9px;background:var(--acc);color:#fff;font-size:18px}
+.geores{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.geores button{text-align:left;border:1px solid var(--line);background:#fff;border-radius:11px;padding:9px 11px;font-size:14px}
+.geores button.on{border-color:var(--acc);background:var(--acc2)}
+.geores small{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.geores .d{float:right;color:var(--acc);font-weight:700;font-size:12.5px}
 #fMap{height:190px;border-radius:12px;overflow:hidden;background:#eee}
 .locbar{display:flex;gap:6px;align-items:center;margin:6px 0 2px;flex-wrap:wrap}
 .locbar span{flex:1;font-size:13px;color:var(--muted);min-width:120px}
@@ -389,9 +397,22 @@ function parseShared(text) {
   if (out.lat == null && /goo\.gl|maps\.app/.test(u)) out.short = true;
   return out;
 }
-async function geocode(q) {
-  const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=th,en&q=' + encodeURIComponent(q));
-  const j = await r.json(); return j[0] ? { lat: +j[0].lat, lng: +j[0].lon } : null;
+// ค้นหาสถานที่รอบจุดอ้างอิง: วง 40 กม. → 250 กม. → ทั้งหมด แล้วเรียงตามระยะทาง
+async function geoSearch(q, ref) {
+  for (const r of [40, 250, null]) {
+    let url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&accept-language=th,en&q=' + encodeURIComponent(q);
+    if (r) {
+      const dLa = r / 111, dLo = r / (111 * Math.cos(ref.lat * Math.PI / 180));
+      url += `&bounded=1&viewbox=${ref.lng - dLo},${ref.lat + dLa},${ref.lng + dLo},${ref.lat - dLa}`;
+    }
+    const j = await (await fetch(url)).json();
+    if (j.length) return j.map(x => {
+      const o = { lat: +x.lat, lng: +x.lon, name: x.name || x.display_name.split(',')[0], addr: x.display_name };
+      o.d = km(ref, o); return o;
+    }).sort((a, b) => a.d - b.d);
+    await new Promise(res => setTimeout(res, 1000)); // Nominatim: ไม่เกิน 1 ครั้ง/วินาที
+  }
+  return [];
 }
 async function cityOf(lat, lng) {
   try {
@@ -637,11 +658,14 @@ function placeForm(p) {
     <h2>${isNew ? 'แนะนำร้านใหม่' : 'แก้ไขร้าน'}</h2>
     <label>วางลิงก์ / ข้อความที่แชร์จาก Google Maps<textarea id="fUrl" rows="2" placeholder="https://maps.app.goo.gl/… หรือ google.com/maps/place/…" autocomplete="off">${esc(p.mapsUrl || '')}</textarea></label>
     <div class="hint" id="urlHint"></div>
-    <label>ชื่อร้าน *<input id="fName" value="${esc(p.name || '')}" placeholder="เช่น ข้าวซอยแม่สาย" maxlength="80"></label>
+    <label>ชื่อร้าน * <span style="font-weight:400">(กด 🔎 เพื่อหาตำแหน่งร้านแถวนี้)</span></label>
+    <div class="namebox"><input id="fName" value="${esc(p.name || '')}" placeholder="เช่น ข้าวซอยแม่สาย" maxlength="80" enterkeyhint="search" autocomplete="off"
+      style="display:block;width:100%;margin-top:5px;border:1px solid var(--line);background:#fff;border-radius:11px;padding:11px 12px;font-size:16px;outline:none">
+      <button type="button" class="go" id="findBtn" aria-label="ค้นหา">🔎</button></div>
+    <div class="geores" id="geoRes"></div>
     <div class="loc">
       <div id="fMap"></div>
       <div class="locbar"><span id="locTxt"></span>
-        <button type="button" class="btn sm" id="findBtn">🔎 หาจากชื่อ</button>
         <button type="button" class="btn sm" id="meLoc">📍 ตำแหน่งฉัน</button></div>
       <small class="muted">แตะแผนที่เพื่อปักหมุด · ลากหมุดเพื่อขยับ</small>
     </div>
@@ -699,13 +723,30 @@ function placeForm(p) {
     };
     urlIn.addEventListener('change', onUrl); urlIn.addEventListener('paste', () => setTimeout(onUrl, 30));
 
-    $('#findBtn').onclick = async () => {
-      const q = [$('#fName').value, $('#fAddr').value, $('#fCity').value].map(s => s.trim()).filter(Boolean).join(', ');
-      if (!q) return toast('ใส่ชื่อร้านหรือที่อยู่ก่อน');
-      try { const r = await geocode(q) || await geocode([$('#fAddr').value, $('#fCity').value].filter(Boolean).join(', '));
-        if (r) { setLoc(r.lat, r.lng); toast('เจอแล้ว ตรวจหมุดอีกทีนะ'); } else toast('หาไม่เจอ ลองปักหมุดเอง'); }
-      catch (e) { toast('ค้นหาไม่สำเร็จ'); }
+    const doFind = async () => {
+      const q = [$('#fName').value, $('#fAddr').value].map(s => s.trim()).filter(Boolean).join(', ');
+      if (!q) return toast('ใส่ชื่อร้านก่อน');
+      $('#fName').blur();
+      const box = $('#geoRes'), btn = $('#findBtn'); btn.textContent = '…'; box.innerHTML = '<small class="muted">กำลังหาร้านแถวนี้…</small>';
+      // จุดอ้างอิง: ตำแหน่งปัจจุบัน → กลางแผนที่ → ค่าเริ่มต้น
+      let ref = S.myPos;
+      if (!ref) { try { ref = await getPos(); } catch (e) {} }
+      if (!ref && formMap) { const c = formMap.getCenter(); ref = { lat: c.lat, lng: c.lng }; }
+      ref = ref || { lat: DEFAULT_VIEW.lat, lng: DEFAULT_VIEW.lng };
+      try {
+        const rs = (await geoSearch(q, ref)).slice(0, 5);
+        if (!rs.length) { box.innerHTML = '<small class="muted">หาไม่เจอ — ลองพิมพ์ชื่อสั้นลง หรือแตะแผนที่ปักหมุดเอง</small>'; return; }
+        box.innerHTML = rs.map((r, i) => `<button type="button" data-i="${i}"><span class="d">${fmtKm(r.d)}</span><b>${esc(r.name)}</b><small>${esc(r.addr)}</small></button>`).join('');
+        const pick = i => { const r = rs[i]; setLoc(r.lat, r.lng);
+          box.querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.i === i));
+          if (!$('#fAddr').value.trim()) $('#fAddr').value = r.addr.split(',').slice(0, 3).join(',').trim(); };
+        box.querySelectorAll('button').forEach(b => b.onclick = () => pick(+b.dataset.i));
+        pick(0);
+      } catch (e) { box.innerHTML = '<small class="muted">ค้นหาไม่สำเร็จ ลองอีกครั้ง</small>'; }
+      finally { btn.textContent = '🔎'; }
     };
+    $('#findBtn').onclick = doFind;
+    $('#fName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); doFind(); } });
     $('#meLoc').onclick = async () => { try { const p2 = await getPos(); setLoc(p2.lat, p2.lng); } catch (e) {} };
     $('#fCui').onclick = e => { const b = e.target.closest('.chip'); if (!b) return;
       f.cuisine = f.cuisine === b.dataset.c ? '' : b.dataset.c;
