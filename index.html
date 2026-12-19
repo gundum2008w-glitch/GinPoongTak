@@ -58,9 +58,21 @@ main{padding:0 16px calc(var(--safe-b) + 110px)}
 .tile figcaption{position:absolute;left:0;right:0;bottom:0;padding:22px 9px 7px;background:linear-gradient(transparent,rgba(0,0,0,.72));color:#fff;font-size:12.5px;line-height:1.3}
 .tile figcaption b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile figcaption span{opacity:.9;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#map{height:calc(100vh - var(--safe-t) - 250px - var(--safe-b));min-height:320px;border-radius:var(--r);overflow:hidden}
-.mapwrap{position:relative}
-.mapbtn{position:absolute;right:10px;bottom:10px;z-index:500;border:0;background:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 2px 8px rgba(0,0,0,.18);font-weight:600}
+#map{height:calc(100vh - var(--safe-t) - var(--safe-b) - 300px);height:calc(100dvh - var(--safe-t) - var(--safe-b) - 300px);min-height:300px;border-radius:var(--r);overflow:hidden}
+.mapwrap{position:relative;z-index:0;isolation:isolate}
+.mapbtns{position:absolute;right:10px;top:10px;z-index:500;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.livebar{display:flex;align-items:center;gap:8px;background:#c92a2a;color:#fff;border-radius:12px;padding:9px 12px;margin-bottom:8px;font-size:14px;font-weight:600}
+.livebar span{flex:1}.livebar button{border:0;background:#fff;color:#c92a2a;border-radius:9px;padding:5px 10px;font-weight:700}
+.livechips{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px}
+.livechips button{flex:none;border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 10px;font-size:13px}
+.livechips button.stale{opacity:.55}
+.lv{display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%)}
+.lv b{width:34px;height:34px;border-radius:50%;background:#1c7ed6;color:#fff;display:grid;place-items:center;font-size:15px;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.lv.stale b{background:#868e96}
+.lv i{font-style:normal;font-size:11px;font-weight:700;background:#fff;border-radius:6px;padding:0 4px;margin-top:2px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.livebadge{font-size:11px;background:#c92a2a;color:#fff;border-radius:99px;padding:3px 8px;font-weight:700;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.55}}
+.mapbtn{border:0;background:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 2px 8px rgba(0,0,0,.18);font-weight:600}
 .leaflet-popup-content{font-size:14px;margin:10px 12px}
 .leaflet-popup-content a{color:var(--acc);font-weight:700}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex;padding:6px 8px calc(var(--safe-b) + 6px)}
@@ -187,6 +199,7 @@ legend{font-weight:700;padding:0 6px}
 <div id="app" class="hide">
   <header>
     <button class="grp" id="grpBtn"><small>กลุ่ม ▾</small><span id="grpName">—</span></button>
+    <span class="livebadge hide" id="liveBadge">● LIVE</span>
     <span class="badge hide" id="demoBadge">โหมดทดลอง</span>
   </header>
   <div id="filters">
@@ -206,7 +219,8 @@ legend{font-weight:700;padding:0 6px}
     <section class="view on" id="vPlaces"></section>
     <section class="view" id="vDishes"></section>
     <section class="view" id="vPlan"></section>
-    <section class="view" id="vMap"><div class="mapwrap"><div id="map"></div><button class="mapbtn" id="meBtn">📍 ใกล้ฉัน</button></div></section>
+    <section class="view" id="vMap"><div id="liveTop"></div><div class="mapwrap"><div id="map"></div>
+      <div class="mapbtns"><button class="mapbtn" id="liveBtn">📡 แชร์ตำแหน่ง</button><button class="mapbtn" id="meBtn">📍 ใกล้ฉัน</button></div></div></section>
   </main>
   <button class="fab" id="fab" aria-label="เพิ่มร้าน">+</button>
   <nav>
@@ -226,7 +240,7 @@ legend{font-weight:700;padding:0 6px}
 <script type="module">
 /* ============ เวอร์ชัน ============ */
 // เปลี่ยนเลขนี้ทุกครั้งที่อัปโหลด index.html ใหม่ — แอปของทุกคนจะเห็นแจ้งเตือนและอัปเดตเอง
-const APP_VERSION = '1.1.1';
+const APP_VERSION = '1.2.0';
 const APP_DATE = '18 ธ.ค. 2026';
 
 /* ============ ตั้งค่า Firebase (ว่าง = โหมดทดลอง) ============ */
@@ -296,7 +310,7 @@ class LocalStore {
   async setNick(gid, uid, nick) { const g = this.d.groups[gid]; if (g) { g.memberNames[uid] = nick; this.persist(); } }
   async nameTaken(name) { return Object.values(this.d.groups).some(g => normName(g.name) === normName(name)); }
   async claimName() {}
-  watch(gid, onP, onD, onPh, onPl) { const f = () => { onP(Object.values(this.d.places[gid] || {}).map(x => ({...x}))); onD(Object.values(this.d.dishes[gid] || {}));
+  watch(gid, onP, onD, onPh, onPl, onLv) { const f = () => { onLv(Object.values((this.d.live || {})[gid] || {})); onP(Object.values(this.d.places[gid] || {}).map(x => ({...x}))); onD(Object.values(this.d.dishes[gid] || {}));
       onPh(Object.values((this.d.photos || {})[gid] || {})); onPl(Object.values((this.d.plans || {})[gid] || {}).map(x => JSON.parse(JSON.stringify(x)))); };
     this.ls.add(f); f(); return () => this.ls.delete(f); }
   async savePlace(gid, p) { const id = p.id || 'p_' + rid(10); this.d.places[gid][id] = { ...(this.d.places[gid][id] || {}), ...p, id }; this.persist(); return id; }
@@ -312,6 +326,8 @@ class LocalStore {
       if (v === DEL) delete o[ks.at(-1)]; else o[ks.at(-1)] = v; }
     this.persist(); }
   async deletePlan(gid, id) { delete this.d.plans[gid][id]; this.persist(); }
+  async setLive(gid, uid, data) { (((this.d.live ||= {})[gid] ||= {})[uid] = { ...data, uid }); this.persist(); }
+  async clearLive(gid, uid) { if (this.d.live?.[gid]) { delete this.d.live[gid][uid]; this.persist(); } }
   async savePhoto(gid, ph) { const id = 'f_' + rid(10); ((this.d.photos ||= {})[gid] ||= {})[id] = { ...ph, id }; this.persist(); return id; }
   async deletePhoto(gid, id) { delete this.d.photos[gid][id]; this.persist(); }
   async deleteDish(gid, did) { delete this.d.dishes[gid][did]; this.persist(); }
@@ -361,13 +377,14 @@ class FirebaseStore {
   async nameTaken(name) { try { return (await this.F.getDoc(this.ref('groupNames', normName(name)))).exists(); } catch (e) { return false; } }
   async claimName(name, gid) { try { const r = this.ref('groupNames', normName(name));
     if (!(await this.F.getDoc(r)).exists()) await this.F.setDoc(r, { gid, name }); } catch (e) {} }
-  watch(gid, onP, onD, onPh, onPl) {
+  watch(gid, onP, onD, onPh, onPl, onLv) {
     const { onSnapshot } = this.F, err = e => toast('โหลดข้อมูลไม่ได้: ' + (e.code || e.message));
+    const lv = onSnapshot(this.col('groups', gid, 'live'), s => onLv(s.docs.map(d => ({ uid: d.id, ...d.data() }))), () => {});
     const e2 = onSnapshot(this.col('groups', gid, 'plans'), s => onPl(s.docs.map(d => ({ id: d.id, ...d.data() }))), err);
     const c = onSnapshot(this.col('groups', gid, 'photos'), s => onPh(s.docs.map(d => ({ id: d.id, ...d.data() }))), err);
     const a = onSnapshot(this.col('groups', gid, 'places'), s => onP(s.docs.map(d => ({ id: d.id, ...d.data() }))), err);
     const b = onSnapshot(this.col('groups', gid, 'dishes'), s => onD(s.docs.map(d => ({ id: d.id, ...d.data() }))), err);
-    return () => { a(); b(); c(); e2(); };
+    return () => { a(); b(); c(); e2(); lv(); };
   }
   async savePlace(gid, p) {
     const id = p.id || this.F.doc(this.col('groups', gid, 'places')).id; const { id: _, ...data } = p;
@@ -391,6 +408,8 @@ class FirebaseStore {
     for (const [k, v] of Object.entries(upd)) o[k] = v === DEL ? this.F.deleteField() : v;
     await this.F.updateDoc(this.ref('groups', gid, 'plans', id), o); }
   async deletePlan(gid, id) { await this.F.deleteDoc(this.ref('groups', gid, 'plans', id)); }
+  async setLive(gid, uid, data) { await this.F.setDoc(this.ref('groups', gid, 'live', uid), data); }
+  async clearLive(gid, uid) { await this.F.deleteDoc(this.ref('groups', gid, 'live', uid)); }
   async savePhoto(gid, ph) { const r = this.F.doc(this.col('groups', gid, 'photos')); await this.F.setDoc(r, ph); return r.id; }
   async deletePhoto(gid, id) { await this.F.deleteDoc(this.ref('groups', gid, 'photos', id)); }
   async rate(gid, pid, uid, s) { await this.F.updateDoc(this.ref('groups', gid, 'places', pid), { ['ratings.' + uid]: s }); }
@@ -401,7 +420,7 @@ const S = {
   mode: FIREBASE_CONFIG.apiKey ? 'cloud' : 'demo',
   user: null, nick: localStorage.getItem('aroi_nick') || '',
   groups: [], gid: localStorage.getItem('aroi_gid'),
-  places: [], dishes: [], photos: [], plans: [], byPlace: {}, photosByPlace: {},
+  places: [], dishes: [], photos: [], plans: [], live: [], byPlace: {}, photosByPlace: {},
   view: 'places', q: '', fCuisine: '', fCity: '', sort: 'new',
   myPos: null, unsub: null, sheetMode: null, openPid: null, mapFitted: false
 };
@@ -582,11 +601,11 @@ function enter(gid) { $('#onboard').classList.remove('on'); $('#app').classList.
 /* ============ group / data ============ */
 function selectGroup(gid) {
   closeSheet(); S.gid = gid; localStorage.setItem('aroi_gid', gid);
-  if (S.unsub) S.unsub(); S.places = []; S.dishes = []; S.photos = []; S.plans = []; S.mapFitted = false; S.fCity = ''; S.fCuisine = '';
+  if (S.unsub) S.unsub(); if (LIVE.watch != null) stopSharing(true); S.places = []; S.dishes = []; S.photos = []; S.plans = []; S.live = []; S.mapFitted = false; S.fCity = ''; S.fCuisine = '';
   $('#grpName').textContent = group()?.name || '—';
   if (group()) store.claimName(group().name, gid);
   $('#demoBadge').classList.toggle('hide', S.mode !== 'demo');
-  S.unsub = store.watch(gid, ps => { S.places = ps; onData(); }, ds => { S.dishes = ds; onData(); }, fs => { S.photos = fs; onData(); }, pl => { S.plans = pl; onData(); });
+  S.unsub = store.watch(gid, ps => { S.places = ps; onData(); }, ds => { S.dishes = ds; onData(); }, fs => { S.photos = fs; onData(); }, pl => { S.plans = pl; onData(); }, lv => { S.live = lv; renderLive(); });
 }
 function onData() {
   S.byPlace = {}; S.photosByPlace = {};
@@ -631,6 +650,7 @@ function filteredPlaces() {
 /* ============ render ============ */
 function render() {
   $('#filters').classList.toggle('hide', S.view === 'plan');
+  $('#fab').classList.toggle('hide', S.view === 'map');
   $('#fab').setAttribute('aria-label', S.view === 'plan' ? 'สร้างแผนใหม่' : 'เพิ่มร้าน');
   $('#selrow').classList.toggle('hide', S.view === 'dishes');
   $('#sortSel').classList.toggle('hide', S.view !== 'places');
@@ -669,6 +689,14 @@ function renderDishes() {
 }
 
 let map, layer;
+// ความสูงแผนที่ = พื้นที่ที่เหลือจริงระหว่างด้านบนของแผนที่กับแถบเมนูล่าง
+function fitMapHeight() {
+  const el = $('#map'); if (!el || S.view !== 'map') return;
+  const navH = document.querySelector('nav').getBoundingClientRect().height;
+  const h = Math.max(260, Math.round(window.innerHeight - el.getBoundingClientRect().top - navH - 12));
+  if (Math.abs(el.offsetHeight - h) > 2) { el.style.height = h + 'px'; if (map) map.invalidateSize(); }
+}
+window.addEventListener('resize', fitMapHeight);
 function renderMap() {
   if (!window.L) { $('#map').innerHTML = '<div class="empty">โหลดแผนที่ไม่ได้ (ต้องต่ออินเทอร์เน็ต)</div>'; return; }
   if (!map) {
@@ -676,7 +704,7 @@ function renderMap() {
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
     layer = L.layerGroup().addTo(map);
   }
-  setTimeout(() => map.invalidateSize(), 60);
+  fitMapHeight(); setTimeout(() => { fitMapHeight(); map.invalidateSize(); }, 60);
   layer.clearLayers(); const pts = [];
   for (const p of filteredPlaces()) {
     if (!hasLoc(p)) continue;
@@ -686,9 +714,92 @@ function renderMap() {
       .addTo(layer);
     pts.push([p.lat, p.lng]);
   }
-  if (S.myPos) L.circleMarker([S.myPos.lat, S.myPos.lng], { radius: 8, color: '#fff', weight: 3, fillColor: '#1c7ed6', fillOpacity: 1 }).addTo(layer);
+  if (S.myPos && !LIVE.watch) L.circleMarker([S.myPos.lat, S.myPos.lng], { radius: 8, color: '#fff', weight: 3, fillColor: '#1c7ed6', fillOpacity: 1 }).addTo(layer);
+  renderLive();
   if (pts.length && !S.mapFitted) { setTimeout(() => map.fitBounds(pts, { padding: [40, 40], maxZoom: 15 }), 80); S.mapFitted = true; }
 }
+
+/* ============ แชร์ตำแหน่งสด (Live location) ============ */
+// iPhone: เว็บแอปส่งตำแหน่งได้เฉพาะตอนเปิดแอปค้างไว้บนจอ — ล็อกจอ/สลับแอป = หยุดส่งชั่วคราว
+const LIVE = { watch: null, until: 0, lastSent: 0, lastPos: null, timer: null, wake: null, layer: null };
+const STALE_MIN = 5;
+const agoTxt = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'เมื่อกี้' : m < 60 ? `${m} นาทีที่แล้ว` : `${Math.floor(m / 60)} ชม.ที่แล้ว`; };
+function liveSaved() { try { return JSON.parse(localStorage.getItem('aroi_live') || 'null'); } catch (e) { return null; } }
+
+function liveSheet() {
+  S.sheetMode = 'form';
+  openSheet(`
+    <h2>📡 แชร์ตำแหน่งสด</h2>
+    <p class="muted" style="margin-top:0">เพื่อนใน "${esc(group()?.name || '')}" จะเห็นว่าคุณอยู่ตรงไหนบนแผนที่ จนกว่าจะครบเวลาหรือกดหยุด</p>
+    <div class="lbl">แชร์นานแค่ไหน</div>
+    <div class="chips" id="lvDur">${[[15, '15 นาที'], [60, '1 ชม.'], [180, '3 ชม.'], [480, '8 ชม.']].map(([m, t], i) => `<button type="button" class="chip ${i === 1 ? 'on' : ''}" data-m="${m}">${t}</button>`).join('')}</div>
+    <label style="display:flex;align-items:center;gap:8px;margin-top:14px;color:var(--ink);font-weight:500"><input type="checkbox" id="lvWake" checked style="width:auto;margin:0"> กันจอดับระหว่างแชร์</label>
+    <div class="note" style="margin-top:12px;font-size:13.5px">📱 บน iPhone ตำแหน่งจะอัปเดต<b>เฉพาะตอนเปิดแอปนี้ค้างไว้บนจอ</b> ถ้าล็อกจอหรือสลับไปแอปอื่น เพื่อนจะเห็นตำแหน่งล่าสุดพร้อมเวลาว่าอัปเดตเมื่อไหร่</div>
+    <button class="btn primary block" id="lvStart">เริ่มแชร์ตำแหน่ง</button>`,
+  body => {
+    let mins = 60;
+    $('#lvDur').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; mins = +b.dataset.m;
+      body.querySelectorAll('#lvDur .chip').forEach(x => x.classList.toggle('on', x === b)); };
+    $('#lvStart').onclick = () => { startSharing(Date.now() + mins * 60000, $('#lvWake').checked); closeSheet(); };
+  });
+}
+async function wakeOn() { try { if (navigator.wakeLock && !LIVE.wake) { LIVE.wake = await navigator.wakeLock.request('screen'); LIVE.wake.addEventListener('release', () => LIVE.wake = null); } } catch (e) {} }
+function startSharing(until, wake) {
+  if (!navigator.geolocation) return toast('เครื่องนี้ไม่รองรับการระบุตำแหน่ง');
+  LIVE.until = until; LIVE.wantWake = wake; LIVE.lastSent = 0;
+  localStorage.setItem('aroi_live', JSON.stringify({ gid: S.gid, until, wake }));
+  if (LIVE.watch != null) navigator.geolocation.clearWatch(LIVE.watch);
+  LIVE.watch = navigator.geolocation.watchPosition(onLivePos, e => toast('ขอตำแหน่งไม่ได้: ' + e.message), { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
+  if (wake) wakeOn();
+  clearInterval(LIVE.timer); LIVE.timer = setInterval(() => { if (Date.now() > LIVE.until) { stopSharing(); toast('ครบเวลาแชร์ตำแหน่งแล้ว'); } else renderLive(); }, 20000);
+  toast('เริ่มแชร์ตำแหน่งแล้ว'); renderLive();
+}
+function onLivePos(p) {
+  const pos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy || 0) };
+  S.myPos = { lat: pos.lat, lng: pos.lng };
+  const moved = LIVE.lastPos ? km(LIVE.lastPos, pos) * 1000 : 1e9;
+  if (Date.now() - LIVE.lastSent < 15000 && moved < 25) return;   // ส่งไม่ถี่เกิน: ทุก 15 วิ หรือขยับเกิน 25 ม.
+  LIVE.lastSent = Date.now(); LIVE.lastPos = pos;
+  store.setLive(S.gid, S.user.uid, { ...pos, name: S.nick, updatedAt: Date.now(), until: LIVE.until }).catch(e => toast('ส่งตำแหน่งไม่สำเร็จ: ' + (e.code || e.message)));
+}
+function stopSharing(silent) {
+  if (LIVE.watch == null && !liveSaved()) return;
+  if (LIVE.watch != null) navigator.geolocation.clearWatch(LIVE.watch);
+  LIVE.watch = null; clearInterval(LIVE.timer); LIVE.until = 0; LIVE.lastPos = null;
+  try { LIVE.wake && LIVE.wake.release(); } catch (e) {}
+  const sv = liveSaved(); localStorage.removeItem('aroi_live');
+  if (store && S.user) store.clearLive(sv?.gid || S.gid, S.user.uid).catch(() => {});
+  if (!silent) toast('หยุดแชร์ตำแหน่งแล้ว');
+  renderLive();
+}
+function renderLive() {
+  const sharing = LIVE.watch != null, now = Date.now();
+  $('#liveBadge').classList.toggle('hide', !sharing);
+  $('#liveBtn').textContent = sharing ? '⏹ หยุดแชร์' : '📡 แชร์ตำแหน่ง';
+  const others = S.live.filter(x => x.uid !== S.user?.uid && (x.until || 0) > now && x.lat != null);
+  const left = Math.max(0, Math.round((LIVE.until - now) / 60000));
+  $('#liveTop').innerHTML = (sharing ? `<div class="livebar">🔴 <span>กำลังแชร์ตำแหน่ง · เหลือ ${left >= 60 ? Math.floor(left / 60) + ' ชม. ' + (left % 60) + ' นาที' : left + ' นาที'}</span><button id="lvStop">หยุด</button></div>` : '')
+    + (others.length ? `<div class="livechips">${others.map(x => `<button data-lv="${esc(x.uid)}" class="${now - x.updatedAt > STALE_MIN * 60000 ? 'stale' : ''}">📍 ${esc(x.name || '?')} · ${agoTxt(x.updatedAt)}</button>`).join('')}</div>` : '');
+  if ($('#lvStop')) $('#lvStop').onclick = () => stopSharing();
+  document.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { const x = S.live.find(y => y.uid === b.dataset.lv); if (x && map) map.setView([x.lat, x.lng], 16); });
+  fitMapHeight();
+  if (!map || !window.L) return;
+  if (!LIVE.layer) LIVE.layer = L.layerGroup().addTo(map);
+  LIVE.layer.clearLayers();
+  const mine = sharing && S.myPos ? [{ uid: S.user.uid, name: S.nick, lat: S.myPos.lat, lng: S.myPos.lng, updatedAt: LIVE.lastSent || now, me: true }] : [];
+  for (const x of [...others, ...mine]) {
+    const stale = !x.me && now - x.updatedAt > STALE_MIN * 60000;
+    const ic = L.divIcon({ className: '', iconSize: [0, 0], html: `<div class="lv ${stale ? 'stale' : ''}"><b>${esc((x.name || '?').slice(0, 1).toUpperCase())}</b><i>${x.me ? 'ฉัน' : esc(x.name || '?')}</i></div>` });
+    const m = L.marker([x.lat, x.lng], { icon: ic, zIndexOffset: 1000 }).addTo(LIVE.layer);
+    if (!x.me) m.bindPopup(`<b>📍 ${esc(x.name || '?')}</b><br>อัปเดต ${agoTxt(x.updatedAt)}${x.acc ? ` · แม่นยำ ±${x.acc} ม.` : ''}<br><a href="https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lng}" target="_blank" rel="noopener">🧭 นำทางไปหา</a>`);
+  }
+}
+// กลับมาที่แอป: ส่งตำแหน่งทันที + ขอกันจอดับใหม่ (iOS ปล่อย wake lock ทุกครั้งที่ออกจากแอป)
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || LIVE.watch == null) return;
+  LIVE.lastSent = 0; if (LIVE.wantWake) wakeOn();
+  navigator.geolocation.getCurrentPosition(onLivePos, () => {}, { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 });
+});
 
 /* ============ sheet ============ */
 let formMap = null;
@@ -1204,6 +1315,7 @@ $('#q').addEventListener('input', e => { S.q = e.target.value; S.mapFitted = fal
 $('#fCuisineSel').onchange = e => { S.fCuisine = e.target.value; S.mapFitted = false; render(); };
 $('#fCitySel').onchange = e => { S.fCity = e.target.value; S.mapFitted = false; render(); };
 $('#sortSel').onchange = async e => { S.sort = e.target.value; if (S.sort === 'near' && !S.myPos) { try { await getPos(); } catch (err) {} } render(); };
+$('#liveBtn').onclick = () => LIVE.watch != null ? stopSharing() : liveSheet();
 $('#meBtn').onclick = async () => { try { const p = await getPos(); renderMap(); map.setView([p.lat, p.lng], 14); } catch (e) {} };
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   S.view = b.dataset.v; document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
@@ -1270,6 +1382,8 @@ if (ONLINE_HOST) {
   if (!S.nick || !S.groups.length) return renderOnboard();
   if (!group()) S.gid = S.groups[0].id;
   enter(S.gid);
+  const sv = liveSaved();
+  if (sv && sv.gid === S.gid && sv.until > Date.now()) startSharing(sv.until, sv.wake); else if (sv) stopSharing(true);
 })();
 </script>
 </body>

@@ -38,9 +38,15 @@ service cloud.firestore {
         ));
       allow delete: if signedIn() && resource.data.createdBy == request.auth.uid;
 
-      // places / dishes — เฉพาะสมาชิกกลุ่ม
+      // ตำแหน่งสด — สมาชิกอ่านได้ แต่เขียน/ลบได้เฉพาะตำแหน่งของตัวเอง
+      match /live/{uid} {
+        allow read: if isMember(gid);
+        allow write: if isMember(gid) && request.auth.uid == uid;
+      }
+
+      // places / dishes / photos / plans — เฉพาะสมาชิกกลุ่ม
       match /{sub}/{docId} {
-        allow read, write: if isMember(gid);
+        allow read, write: if isMember(gid) && sub != 'live';
       }
     }
   }
