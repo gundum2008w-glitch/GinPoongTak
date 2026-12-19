@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fff8f1">
+<title>คู่มือ กินพุงแตก</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{
+  --bg:#fff8f1; --card:#fff; --ink:#2b2118; --muted:#8a7b6e; --line:#f0e4d8;
+  --acc:#e8590c; --acc2:#ffe8d6; --acc3:#fff1e6; --star:#f59f00; --green:#2b8a3e; --red:#c92a2a; --blue:#1c7ed6;
+  --r:18px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Sukhumvit Set","Noto Sans Thai","Segoe UI",sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;font-size:16px}
+a{color:var(--acc)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 18px}
+
+/* ---------- hero ---------- */
+.hero{background:linear-gradient(160deg,#ff7a29 0%,#e8590c 55%,#c94a08 100%);color:#fff;padding:54px 0 70px;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:40px;background:var(--bg);border-radius:50% 50% 0 0/100% 100% 0 0}
+.hero .wrap{display:flex;gap:28px;align-items:center;flex-wrap:wrap}
+.hero img{width:96px;height:96px;border-radius:24px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.hero h1{margin:0;font-size:44px;line-height:1.1;letter-spacing:-.5px}
+.hero p{margin:8px 0 0;font-size:18px;opacity:.95;max-width:560px}
+.hero .pill{display:inline-block;background:rgba(255,255,255,.2);border-radius:99px;padding:4px 12px;font-size:13px;font-weight:700;margin-top:14px}
+
+/* ---------- toc ---------- */
+.toc{position:sticky;top:0;z-index:10;background:rgba(255,248,241,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.toc .wrap{display:flex;gap:8px;overflow-x:auto;padding:10px 18px;scrollbar-width:none}
+.toc a{flex:none;text-decoration:none;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:99px;padding:6px 13px;font-size:14px;font-weight:600}
+.toc a:hover{border-color:var(--acc);color:var(--acc)}
+
+/* ---------- sections ---------- */
+section{padding:42px 0 10px}
+.sh{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.sh .num{width:44px;height:44px;border-radius:14px;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:800;font-size:20px;flex:none}
+.sh h2{margin:0;font-size:28px;letter-spacing:-.3px}
+.lead{color:var(--muted);margin:0 0 20px;font-size:16.5px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.card{background:var(--card);border-radius:var(--r);padding:18px;box-shadow:0 2px 10px rgba(80,40,0,.06)}
+.card h3{margin:0 0 6px;font-size:18px}
+.card p{margin:0;color:#5c4d40;font-size:15px}
+.ico{font-size:34px;line-height:1;margin-bottom:8px}
+
+/* steps */
+.steps{display:grid;gap:12px;counter-reset:s}
+.step{display:flex;gap:14px;background:#fff;border-radius:var(--r);padding:14px 16px;box-shadow:0 2px 10px rgba(80,40,0,.06);align-items:flex-start}
+.step:before{counter-increment:s;content:counter(s);flex:none;width:32px;height:32px;border-radius:50%;background:var(--acc2);color:var(--acc);font-weight:800;display:grid;place-items:center}
+.step>div>b{display:block}
+.step span{color:#5c4d40;font-size:15px}
+
+/* flow */
+.flow{display:flex;align-items:stretch;gap:0;flex-wrap:wrap}
+.flow .fx{flex:1;min-width:150px;background:#fff;border-radius:16px;padding:14px;text-align:center;box-shadow:0 2px 10px rgba(80,40,0,.06);position:relative}
+.flow .fx .ico{margin:0 auto 6px}
+.flow .fx b{display:block;font-size:15px}
+.flow .fx small{color:var(--muted);font-size:13px}
+.flow .ar{display:grid;place-items:center;color:var(--acc);font-size:24px;font-weight:800;padding:0 6px}
+@media(max-width:640px){.flow{flex-direction:column}.flow .ar{transform:rotate(90deg);padding:2px 0}}
+
+/* callouts */
+.tip,.warn,.good{border-radius:14px;padding:12px 14px;font-size:15px;margin-top:14px;display:block}
+.tip:before,.warn:before,.good:before{margin-right:8px}
+.tip{background:#e7f5ff;color:#1864ab}.warn{background:#fff4e6;color:#a1460b}.good{background:#ebfbee;color:#2b8a3e}
+.tip:before{content:"💡"}.warn:before{content:"⚠️"}.good:before{content:"✅"}
+
+/* ---------- phone mockups ---------- */
+.mock{display:flex;justify-content:center}
+.phone{width:250px;background:#1d1d1f;border-radius:38px;padding:10px;box-shadow:0 18px 40px rgba(60,30,0,.25)}
+.screen{background:var(--bg);border-radius:30px;overflow:hidden;height:470px;position:relative;font-size:11px}
+.notch{height:22px;display:flex;justify-content:center;align-items:flex-end}
+.notch i{width:70px;height:16px;background:#1d1d1f;border-radius:99px}
+.sc{padding:6px 10px}
+.sc .gl{color:var(--muted);font-size:9.5px}
+.sc .gn{font-weight:800;font-size:15px;margin-bottom:6px}
+.sc .sb{background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 8px;color:#b3a597;margin-bottom:6px}
+.sc .sel{display:flex;gap:4px;margin-bottom:8px}.sc .sel i{flex:1;font-style:normal;background:#fff;border:1px solid var(--line);border-radius:7px;padding:4px 6px;color:var(--ink);font-size:9.5px}
+.mc{display:flex;gap:7px;background:#fff;border-radius:11px;padding:6px;margin-bottom:6px;box-shadow:0 1px 3px rgba(80,40,0,.06)}
+.mc .th{width:44px;height:44px;border-radius:8px;flex:none;display:grid;place-items:center;font-size:20px}
+.mc b{font-size:11.5px;display:block}
+.mc .t{display:inline-block;font-size:9px;font-weight:700;border-radius:4px;padding:0 4px}
+.mc small{display:block;color:var(--muted);font-size:9px}
+.st{color:var(--star);font-weight:800}
+.nav{position:absolute;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;padding:6px 2px 14px}
+.nav span{flex:1;text-align:center;font-size:8.5px;font-weight:700;color:var(--muted)}
+.nav span i{display:block;font-style:normal;font-size:15px;filter:grayscale(1);opacity:.6}
+.nav span.on{color:var(--acc)}.nav span.on i{filter:none;opacity:1}
+.fab{position:absolute;right:12px;bottom:58px;width:38px;height:38px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:22px;box-shadow:0 4px 10px rgba(232,89,12,.45)}
+.sheet{position:absolute;left:0;right:0;bottom:0;top:60px;background:var(--bg);border-radius:18px 18px 0 0;box-shadow:0 -6px 20px rgba(0,0,0,.18);padding:10px}
+.sheet .h{font-weight:800;font-size:14px;margin-bottom:6px}
+.fld{font-size:9px;color:var(--muted);font-weight:700;margin-top:6px}
+.inp{background:#fff;border:1px solid var(--line);border-radius:7px;padding:5px 7px;margin-top:2px;font-size:10px;color:var(--ink);position:relative}
+.inp.hl{border-color:var(--acc);box-shadow:0 0 0 3px rgba(232,89,12,.15)}
+.inp .go{position:absolute;right:3px;top:2px;bottom:2px;width:22px;border-radius:5px;background:var(--acc);display:grid;place-items:center;font-size:9px}
+.ok{color:var(--acc);font-size:9px;margin-top:2px}
+.mapbox{height:70px;border-radius:9px;margin-top:6px;background:
+  linear-gradient(28deg,transparent 46%,#f8e7a8 47%,#f8e7a8 53%,transparent 54%),
+  linear-gradient(118deg,transparent 46%,#fff 47%,#fff 52%,transparent 53%),
+  linear-gradient(0deg,#e9e4dc,#e2ddd3);position:relative}
+.pin{position:absolute;left:52%;top:28%;font-size:20px;transform:translate(-50%,-50%)}
+.chips{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}
+.chips i{font-style:normal;background:#fff;border:1px solid var(--line);border-radius:99px;padding:1px 6px;font-size:9px}
+.chips i.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.slot{background:#fff;border-radius:9px;padding:6px 7px;margin-bottom:5px}
+.slot .r{display:flex;gap:5px;align-items:center}
+.slot .ml{font-weight:800;min-width:46px}
+.opt{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:7px;padding:3px 5px;margin-top:4px;font-size:9.5px}
+.opt.c{border-color:var(--acc);background:var(--acc2)}
+.opt .f{flex:1}
+.ib{border:1px solid var(--line);background:#fff;border-radius:5px;padding:0 4px;font-size:8.5px}
+.ib.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.mapfull{height:300px;border-radius:12px;position:relative;background:
+  linear-gradient(35deg,transparent 47%,#f8e7a8 48%,#f8e7a8 51%,transparent 52%),
+  linear-gradient(125deg,transparent 30%,#fff 31%,#fff 33%,transparent 34%),
+  linear-gradient(125deg,transparent 64%,#fff 65%,#fff 67%,transparent 68%),
+  linear-gradient(80deg,transparent 55%,#cfe8c4 56%,#cfe8c4 70%,transparent 71%),
+  linear-gradient(0deg,#ebe6de,#e4dfd5)}
+.dot{position:absolute;width:13px;height:13px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.fr{position:absolute;display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%)}
+.fr b{width:22px;height:22px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;border:2px solid #fff;font-size:10px;box-shadow:0 2px 5px rgba(0,0,0,.3)}
+.fr.old b{background:#868e96}
+.fr i{font-style:normal;background:#fff;font-size:8px;font-weight:700;border-radius:4px;padding:0 3px;margin-top:1px}
+.livebar{background:var(--red);color:#fff;border-radius:8px;padding:5px 7px;font-weight:700;font-size:9.5px;display:flex;align-items:center;gap:4px;margin-bottom:5px}
+.livebar span{flex:1}.livebar em{font-style:normal;background:#fff;color:var(--red);border-radius:5px;padding:0 5px}
+.mbtn{position:absolute;right:6px;background:#fff;border-radius:7px;padding:3px 6px;font-size:9px;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+
+/* side-by-side block */
+.duo{display:grid;grid-template-columns:270px 1fr;gap:26px;align-items:center}
+@media(max-width:760px){.duo{grid-template-columns:1fr}.duo .mock{order:-1}}
+
+/* split bill */
+.bill{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;font-size:15px}
+.bill th,.bill td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line)}
+.bill th{background:var(--acc3);font-size:13.5px;color:#7a4a2a}
+.bill td.n{text-align:right;font-weight:700;white-space:nowrap}
+.res{display:grid;gap:8px}
+.res .row{display:flex;align-items:center;gap:10px;background:#fff;border-radius:12px;padding:10px 14px}
+.res .row b{flex:1}
+.pos{color:var(--green);font-weight:800}.neg{color:var(--red);font-weight:800}
+.xf{display:flex;align-items:center;gap:10px;background:#fff;border-radius:12px;padding:12px 14px;font-size:17px;font-weight:700}
+.xf .arrow{color:var(--acc)}
+.xf .amt{margin-left:auto;color:var(--acc)}
+
+/* faq */
+details{background:#fff;border-radius:14px;padding:12px 16px;margin-bottom:8px;box-shadow:0 2px 10px rgba(80,40,0,.05)}
+summary{font-weight:700;cursor:pointer;list-style:none;display:flex;gap:8px}
+summary:before{content:"＋";color:var(--acc);font-weight:800}
+details[open] summary:before{content:"－"}
+details p{margin:8px 0 2px;color:#5c4d40;font-size:15px}
+
+.kbd{display:inline-block;background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-radius:7px;padding:0 7px;font-size:14px;font-weight:700;color:var(--ink);white-space:nowrap}
+footer{text-align:center;color:var(--muted);padding:40px 0 60px;font-size:14px}
+.cta{display:inline-block;background:var(--acc);color:#fff;text-decoration:none;font-weight:800;border-radius:14px;padding:12px 22px;margin-top:10px;box-shadow:0 6px 16px rgba(232,89,12,.35)}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <img src="icon-192.png" alt="">
+    <div>
+      <h1>กินพุงแตก</h1>
+      <p>เก็บร้านอร่อยที่เพื่อนแนะนำไว้ที่เดียว ค้นเจอทันที วางแผนมื้ออาหารทริป แชร์ตำแหน่ง และหารค่าอาหารกันในกลุ่ม</p>
+      <span class="pill">📖 คู่มือการใช้งาน · v1.4</span>
+    </div>
+  </div>
+</header>
+
+<nav class="toc"><div class="wrap">
+  <a href="#start">🚀 เริ่มต้น</a><a href="#group">👥 กลุ่ม</a><a href="#add">➕ เพิ่มร้าน</a><a href="#place">🍽️ หน้าร้าน</a>
+  <a href="#browse">🔎 ค้นหา</a><a href="#map">🗺️ แผนที่</a><a href="#live">📡 แชร์ตำแหน่ง</a><a href="#plan">🗓️ แผนกิน</a>
+  <a href="#split">💸 หารค่าอาหาร</a><a href="#update">🔄 อัปเดต</a><a href="#faq">❓ คำถาม</a>
+</div></nav>
+
+<main class="wrap">
+
+<!-- ภาพรวม -->
+<section id="overview">
+  <div class="grid g4">
+    <div class="card"><div class="ico">🏠</div><h3>Places</h3><p>รวมร้านทั้งหมดของกลุ่ม ค้นหา กรองประเภท/เมือง เรียงตามดาว ราคา หรือใกล้ฉัน</p></div>
+    <div class="card"><div class="ico">🍜</div><h3>Dishes</h3><p>แกลเลอรีรูปเมนู เห็นรูปแล้วแตะดูได้เลยว่ามาจากร้านไหน ราคาเท่าไหร่</p></div>
+    <div class="card"><div class="ico">🗺️</div><h3>Map</h3><p>ไปเมืองไหนก็เปิดดูว่าแถวนั้นมีร้านอะไรอร่อย และแชร์ตำแหน่งสดให้เพื่อนตามได้</p></div>
+    <div class="card"><div class="ico">🗓️</div><h3>Meal Plan</h3><p>วางแผนมื้ออาหารทริป โหวตร้าน และหารค่าวัตถุดิบ/ค่าอาหารกันในกลุ่ม</p></div>
+  </div>
+</section>
+
+<!-- 1 เริ่มต้น -->
+<section id="start">
+  <div class="sh"><div class="num">1</div><h2>ติดตั้งบน iPhone</h2></div>
+  <p class="lead">ไม่ต้องโหลดจาก App Store — เปิดผ่าน Safari แล้วเพิ่มไว้ที่หน้าจอโฮม ใช้ได้เหมือนแอปทั่วไป</p>
+  <div class="flow">
+    <div class="fx"><div class="ico">🧭</div><b>เปิด Safari</b><small>gundum2008w-glitch.github.io/GinPoongTak</small></div>
+    <div class="ar">→</div>
+    <div class="fx"><div class="ico">⬆️</div><b>กดปุ่มแชร์</b><small>สี่เหลี่ยมมีลูกศรชี้ขึ้น</small></div>
+    <div class="ar">→</div>
+    <div class="fx"><div class="ico">➕</div><b>เพิ่มไปที่หน้าจอโฮม</b><small>Add to Home Screen</small></div>
+    <div class="ar">→</div>
+    <div class="fx"><div class="ico">🍜</div><b>เปิดจากไอคอน</b><small>ชามก๋วยเตี๋ยวสีส้ม</small></div>
+  </div>
+  <div class="warn">iPhone แยกข้อมูลของ <b>แอปบนหน้าจอโฮม</b> กับ <b>Safari</b> ออกจากกันเหมือนเป็นคนละเครื่อง — เลือกใช้ทางเดียว (แนะนำไอคอนบนหน้าจอโฮม)</div>
+  <div class="tip">ถ้าเปิด Lockdown Mode อยู่ ให้ยกเว้นเว็บนี้: Safari → ปุ่ม ᴀA → การตั้งค่าเว็บไซต์ → ปิด Lockdown Mode สำหรับเว็บนี้</div>
+</section>
+
+<!-- 2 กลุ่ม -->
+<section id="group">
+  <div class="sh"><div class="num">2</div><h2>สร้างหรือเข้าร่วมกลุ่ม</h2></div>
+  <p class="lead">ทุกอย่างในแอปแบ่งเป็น "กลุ่ม" — เพื่อนในกลุ่มเห็นร้าน แผน และบิลชุดเดียวกันทันที</p>
+  <div class="grid g2">
+    <div class="card"><div class="ico">🆕</div><h3>คนแรก: สร้างกลุ่ม</h3><p>ใส่ชื่อเล่น → ตั้งชื่อกลุ่ม → <b>สร้างกลุ่ม</b> จะได้ <b>โค้ดเชิญ 6 ตัว</b> เช่น <span class="kbd">K7M2QX</span></p></div>
+    <div class="card"><div class="ico">🔑</div><h3>เพื่อน: เข้าร่วมด้วยโค้ด</h3><p>ใส่ชื่อเล่น → พิมพ์โค้ดเชิญในช่อง <b>"เข้าร่วมด้วยโค้ดเชิญจากเพื่อน"</b> → <b>เข้าร่วมกลุ่ม</b></p></div>
+  </div>
+  <div class="steps" style="margin-top:14px">
+    <div class="step"><div><b>ส่งโค้ดให้เพื่อน</b><span>แตะชื่อกลุ่มด้านบน → <span class="kbd">📤 ส่งโค้ดเชิญ</span> ระบบรวมลิงก์แอป + โค้ดไว้ในข้อความเดียว ส่งเข้า Messenger ได้เลย</span></div></div>
+    <div class="step"><div><b>อยู่ได้หลายกลุ่ม</b><span>เช่น กลุ่มเพื่อนสมัยเรียน / กลุ่มทริปปีใหม่ — แตะชื่อกลุ่มด้านบนเพื่อสลับ</span></div></div>
+  </div>
+  <div class="warn">ถ้าเพื่อนสร้างกลุ่มไว้แล้ว <b>ห้ามสร้างกลุ่มชื่อเดียวกันใหม่</b> — ให้ขอโค้ดเชิญ (แอปจะเตือนถ้าชื่อกลุ่มซ้ำ)</div>
+</section>
+
+<!-- 3 เพิ่มร้าน -->
+<section id="add">
+  <div class="sh"><div class="num">3</div><h2>แนะนำร้านใหม่</h2></div>
+  <p class="lead">กดปุ่ม <span class="kbd" style="background:var(--acc);color:#fff;border-color:var(--acc)">+</span> สีส้มมุมขวาล่าง แล้วเลือกวิธีใส่ตำแหน่งร้าน 1 ใน 3 แบบ</p>
+  <div class="duo">
+    <div class="mock"><div class="phone"><div class="screen"><div class="notch"><i></i></div>
+      <div class="sheet">
+        <div class="h">แนะนำร้านใหม่</div>
+        <div class="fld">วางลิงก์ / ข้อความที่แชร์จาก Google Maps</div>
+        <div class="inp hl">https://maps.app.goo.gl/T8ur2BEz…</div>
+        <div class="ok">✓ ได้ชื่อร้านและพิกัดแล้ว — เช็กหมุดอีกที</div>
+        <div class="fld">ชื่อร้าน *</div>
+        <div class="inp">heytea (CF Masonville Place)<span class="go">🔎</span></div>
+        <div class="mapbox"><span class="pin">📍</span></div>
+        <div class="fld">ย่าน / ที่อยู่</div>
+        <div class="inp">1680 Richmond St, London, ON</div>
+        <div class="fld">🥤 ร้านเครื่องดื่ม / คาเฟ่</div>
+        <div class="chips"><i>☕ กาแฟ</i><i class="on">🧋 ชาไข่มุก</i><i>🍵 ชา</i><i>🍰 ของหวาน</i></div>
+        <div class="fld">ดาวของฉัน</div>
+        <div class="st" style="font-size:14px">★★★★★</div>
+      </div></div></div></div>
+    <div>
+      <div class="grid" style="gap:12px">
+        <div class="card"><h3>🥇 วางลิงก์จาก Google Maps <small style="color:var(--green)">(แนะนำ)</small></h3>
+          <p>ในแอป Google Maps เปิดร้าน → <span class="kbd">แชร์</span> → <span class="kbd">Copy link</span> → มาวางในช่องแรก แอปจะกรอก<b>ชื่อร้าน ที่อยู่ และปักหมุด</b>ให้เอง</p></div>
+        <div class="card"><h3>🥈 พิมพ์ชื่อร้านแล้วกด 🔎</h3>
+          <p>แอปหาร้านชื่อนั้น<b>แถวที่คุณอยู่</b>ก่อน แสดงเป็นรายการพร้อมระยะทาง แตะเลือกร้านที่ใช่ (ร้านเล็กบางร้านอาจหาไม่เจอ)</p></div>
+        <div class="card"><h3>🥉 แตะแผนที่ปักหมุดเอง</h3>
+          <p>แตะบนแผนที่เล็ก หรือกด <span class="kbd">📍 ตำแหน่งฉัน</span> ถ้านั่งอยู่ที่ร้าน · ลากหมุดเพื่อขยับให้ตรง</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="grid g3" style="margin-top:16px">
+    <div class="card"><div class="ico">🏷️</div><h3>ประเภทร้าน (เลือกได้หลายอย่าง)</h3><p>🍽️ ร้านอาหาร เช่น ไทย ญี่ปุ่น ซีฟู้ด และ 🥤 เครื่องดื่ม เช่น กาแฟ ชาไข่มุก บาร์ — ร้านที่มีทั้งอาหารและเครื่องดื่มเลือกทั้งสองฝั่งได้ อันแรกที่เลือก = สีหมุด</p></div>
+    <div class="card"><div class="ico">💰</div><h3>ค่าใช้จ่ายต่อหัว</h3><p>ใส่ราคาประมาณต่อคน เลือกสกุลเงิน CAD / THB / USD ได้</p></div>
+    <div class="card"><div class="ico">📸</div><h3>เมนูเด็ดแรก</h3><p>ใส่รูป ชื่อเมนู และราคาได้เลยตอนเพิ่มร้าน — ถ้ารูปมีพิกัด GPS แอปจะปักหมุดให้</p></div>
+  </div>
+  <div class="tip">บน iPhone ใช้ <b>Copy link</b> หรือ <b>แชร์ → คัดลอก</b> ก็ได้ · ถ้าหมุดคลาดไปนิด ลากหมุดให้ตรงร้านก่อนกดบันทึก</div>
+</section>
+
+<!-- 4 หน้าร้าน -->
+<section id="place">
+  <div class="sh"><div class="num">4</div><h2>หน้ารายละเอียดร้าน</h2></div>
+  <p class="lead">แตะการ์ดร้านเพื่อดูทุกอย่างของร้านนั้น</p>
+  <div class="grid g3">
+    <div class="card"><div class="ico">⭐</div><h3>ให้ดาวของฉัน</h3><p>แตะดาว 1–5 แอปคิดค่าเฉลี่ยของทุกคนในกลุ่ม และบอกว่าใครให้กี่ดาว</p></div>
+    <div class="card"><div class="ico">🖼️</div><h3>รูปร้าน</h3><p>กรอบ <b>＋ เพิ่มรูป</b> เลือกได้หลายรูปพร้อมกัน · แตะ ✕ ที่มุมรูปเพื่อลบ · รูปแรกเป็นรูปปกร้าน</p></div>
+    <div class="card"><div class="ico">🍛</div><h3>เมนูเด็ด</h3><p><b>＋ เพิ่มเมนู</b> พร้อมรูปและราคา · แตะชื่อเมนู ✏️ เพื่อแก้ไขหรือเปลี่ยนรูป</p></div>
+    <div class="card"><div class="ico">🧭</div><h3>นำทาง</h3><p>เปิด Google Maps นำทางไปที่ร้านทันที</p></div>
+    <div class="card"><div class="ico">📤</div><h3>แชร์</h3><p>สรุปร้าน ดาว ราคา เมนูเด็ด และลิงก์แผนที่เป็นข้อความ ส่งเข้าแชทได้เลย</p></div>
+    <div class="card"><div class="ico">✏️</div><h3>แก้ไข / ลบ</h3><p>แก้ข้อมูลร้าน เพิ่มประเภท หรือเพิ่มรูปร้านได้จากปุ่มแก้ไข</p></div>
+  </div>
+</section>
+
+<!-- 5 ค้นหา -->
+<section id="browse">
+  <div class="sh"><div class="num">5</div><h2>ค้นหาร้านที่เคยแนะนำ</h2></div>
+  <p class="lead">ไม่ต้องไล่หาในแชทอีกต่อไป — ช่องค้นหาเดียวค้นได้ทุกอย่าง</p>
+  <div class="duo">
+    <div class="mock"><div class="phone"><div class="screen"><div class="notch"><i></i></div>
+      <div class="sc">
+        <div class="gl">กลุ่ม ▾</div><div class="gn">แก๊งกินเที่ยว</div>
+        <div class="sb">🔎 ค้นหาร้าน เมนู เมือง คนแนะนำ…</div>
+        <div class="sel"><i>🥤 เครื่องดื่มทั้งหมด</i><i>ทุกเมือง</i><i>ดาวสูงสุด</i></div>
+        <div class="mc"><div class="th" style="background:#e3f0d6">🧋</div><div><b>heytea (Masonville)</b><span class="t" style="color:#b5651d;background:#f8ecdf">🧋 ชาไข่มุก</span> <small style="display:inline">London</small><small><span class="st">★ 5.0</span> (3) · ~C$10/หัว</small><small>แนะนำโดย Tony · 2 เมนู</small></div></div>
+        <div class="mc"><div class="th" style="background:#f3e3d3">☕</div><div><b>Tim Hortons</b><span class="t" style="color:#6f4e37;background:#efe6df">☕ กาแฟ</span><small><span class="st">★ 4.0</span> (2) · ~C$6/หัว</small><small>แนะนำโดย Ploy · 1 เมนู</small></div></div>
+        <div class="mc"><div class="th" style="background:#fde2e2">🍰</div><div><b>Café Amandine</b><span class="t" style="color:#d6336c;background:#fbe4ec">🍰 ของหวาน</span><small><span class="st">★ 4.5</span> (2) · ~C$15/หัว</small><small>แนะนำโดย Bank · 3 เมนู</small></div></div>
+        <div class="fab">+</div>
+        <div class="nav"><span class="on"><i>🏠</i>Places</span><span><i>🍜</i>Dishes</span><span><i>🗺️</i>Map</span><span><i>🗓️</i>Meal Plan</span></div>
+      </div></div></div></div>
+    <div class="steps">
+      <div class="step"><div><b>ค้นหาคำเดียว</b><span>ชื่อร้าน · ชื่อเมนู · ประเภท · เมือง · ชื่อเพื่อนที่แนะนำ · โน้ต เช่น พิมพ์ "ข้าวซอย" จะเจอทุกร้านที่มีเมนูนี้</span></div></div>
+      <div class="step"><div><b>กรองประเภท</b><span>เลือกเฉพาะประเภท หรือ <b>🍽️ อาหารทั้งหมด</b> / <b>🥤 เครื่องดื่มทั้งหมด</b></span></div></div>
+      <div class="step"><div><b>กรองเมือง</b><span>ไปเที่ยวเมืองไหน เลือกเมืองนั้น เห็นเฉพาะร้านในเมือง</span></div></div>
+      <div class="step"><div><b>เรียงลำดับ</b><span>ล่าสุด · ดาวสูงสุด · ถูกสุด · <b>ใกล้ฉัน</b> (บอกระยะทางด้วย)</span></div></div>
+      <div class="step"><div><b>รูปนี้ร้านไหน?</b><span>แท็บ <b>🍜 Dishes</b> รวมรูปเมนูทั้งหมด แตะรูปเปิดร้านนั้นทันที</span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 แผนที่ -->
+<section id="map">
+  <div class="sh"><div class="num">6</div><h2>แผนที่ — แถวนี้มีอะไรอร่อย</h2></div>
+  <p class="lead">หมุดแยกสีตามประเภทร้าน ใช้ตัวกรองเดียวกับหน้า Places ได้</p>
+  <div class="grid g3">
+    <div class="card"><div class="ico">🎨</div><h3>สีหมุด = ประเภท</h3><p>เช่น ส้ม = ไทย · แดง = ญี่ปุ่น · น้ำตาล = กาแฟ · ฟ้าเข้ม = ซีฟู้ด</p></div>
+    <div class="card"><div class="ico">🏙️</div><h3>เลือกเมือง</h3><p>กรองเมืองแล้วแผนที่ซูมไปที่ร้านในเมืองนั้นให้เอง</p></div>
+    <div class="card"><div class="ico">📍</div><h3>ใกล้ฉัน</h3><p>ปุ่มมุมขวาบน พาแผนที่ไปตำแหน่งปัจจุบัน แตะหมุดร้าน → <b>ดูร้าน →</b></p></div>
+  </div>
+</section>
+
+<!-- 7 live -->
+<section id="live">
+  <div class="sh"><div class="num">7</div><h2>แชร์ตำแหน่งสดให้เพื่อนตาม</h2></div>
+  <p class="lead">เดินห้างแยกกัน หรือนัดเจอที่ร้าน — ให้เพื่อนในกลุ่มเห็นว่าเราอยู่ตรงไหน</p>
+  <div class="duo">
+    <div class="mock"><div class="phone"><div class="screen"><div class="notch"><i></i></div>
+      <div class="sc">
+        <div class="gl">กลุ่ม ▾ <span style="float:right;background:var(--red);color:#fff;border-radius:99px;padding:0 6px;font-weight:800">● LIVE</span></div><div class="gn">แก๊งกินเที่ยว</div>
+        <div class="livebar">🔴 <span>กำลังแชร์ตำแหน่ง · เหลือ 42 นาที</span><em>หยุด</em></div>
+        <div class="chips" style="margin-bottom:5px"><i>📍 Ploy · 1 นาทีที่แล้ว</i><i style="opacity:.55">📍 Bank · 12 นาที</i></div>
+        <div class="mapfull">
+          <span class="mbtn" style="top:6px">⏹ หยุดแชร์</span><span class="mbtn" style="top:28px">📍 ใกล้ฉัน</span>
+          <span class="dot" style="left:30%;top:35%;background:#e8590c"></span>
+          <span class="dot" style="left:62%;top:60%;background:#6f4e37"></span>
+          <span class="dot" style="left:45%;top:75%;background:#0b7285"></span>
+          <span class="fr" style="left:40%;top:52%"><b>P</b><i>Ploy</i></span>
+          <span class="fr" style="left:70%;top:38%"><b>T</b><i>ฉัน</i></span>
+          <span class="fr old" style="left:25%;top:80%"><b>B</b><i>Bank</i></span>
+        </div>
+        <div class="nav"><span><i>🏠</i>Places</span><span><i>🍜</i>Dishes</span><span class="on"><i>🗺️</i>Map</span><span><i>🗓️</i>Meal Plan</span></div>
+      </div></div></div></div>
+    <div>
+      <div class="steps">
+        <div class="step"><div><b>หน้า Map → 📡 แชร์ตำแหน่ง</b><span>เลือกระยะเวลา 15 นาที / 1 ชม. / 3 ชม. / 8 ชม. — ครบเวลาหยุดเอง</span></div></div>
+        <div class="step"><div><b>ระหว่างแชร์</b><span>มีแถบแดงบอกเวลาที่เหลือ และป้าย <b style="color:var(--red)">● LIVE</b> ที่หัวแอปทุกหน้า กดหยุดได้ตลอด</span></div></div>
+        <div class="step"><div><b>ดูตำแหน่งเพื่อน</b><span>วงกลมสีฟ้า = อัปเดตล่าสุด · <b>สีเทา</b> = ไม่ได้อัปเดตเกิน 5 นาที · แตะ → <b>🧭 นำทางไปหา</b></span></div></div>
+      </div>
+      <div class="warn">บน iPhone ตำแหน่งจะอัปเดต <b>เฉพาะตอนเปิดแอปค้างไว้บนจอ</b> (เปิดตัวเลือก "กันจอดับ" ไว้) ถ้าล็อกจอ เพื่อนจะเห็นตำแหน่งล่าสุดพร้อมเวลา</div>
+      <div class="good">แต่ละคนแก้/ลบได้เฉพาะตำแหน่งของตัวเอง กดหยุดแล้วตำแหน่งหายจากแผนที่เพื่อนทันที</div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 แผนกิน -->
+<section id="plan">
+  <div class="sh"><div class="num">8</div><h2>แผนกิน — วางแผนมื้ออาหารทริป</h2></div>
+  <p class="lead">ไปเที่ยว 8 คน ไม่ต้องเถียงกันในแชท — ทุกคนเสนอร้าน โหวต แล้วเลือกได้ในที่เดียว</p>
+  <div class="duo">
+    <div class="mock"><div class="phone"><div class="screen"><div class="notch"><i></i></div>
+      <div class="sheet" style="top:30px">
+        <div class="h">🗓️ ทริป Montreal</div>
+        <div style="color:var(--muted);font-size:9.5px">24 – 26 ธ.ค. · เลือกแล้ว 2/7 มื้อ</div>
+        <div style="height:5px;background:var(--acc2);border-radius:9px;margin:4px 0 8px"><div style="width:30%;height:100%;background:var(--acc);border-radius:9px"></div></div>
+        <div style="color:var(--acc);font-weight:800;font-size:10.5px;margin-bottom:3px">พฤหัส 24 ธ.ค.</div>
+        <div class="slot" style="opacity:.5"><div class="r"><span class="ml">🌅 เช้า</span><span style="flex:1;color:var(--muted)">ข้ามมื้อนี้</span></div></div>
+        <div class="slot"><div class="r"><span class="ml">🌙 เย็น</span><span style="flex:1;color:var(--muted)">?? (2 ตัวเลือก)</span><span class="ib">＋</span></div>
+          <div class="opt"><span class="f">🍽️ <b style="color:var(--acc)">Pho Saigon</b></span><span class="ib on">👍 3</span><span class="ib">✓</span></div>
+          <div class="opt"><span class="f">อาหารจีน</span><span class="ib">👍 1</span><span class="ib">✓</span></div></div>
+        <div style="color:var(--acc);font-weight:800;font-size:10.5px;margin:6px 0 3px">ศุกร์ 25 ธ.ค.</div>
+        <div class="slot"><div class="r"><span class="ml">🌅 เช้า</span><b style="flex:1">✓ Dragon Dim Sum</b></div>
+          <div class="opt c"><span class="f">🍽️ <b style="color:var(--acc)">Dragon Dim Sum</b></span><span class="ib on">👍 5</span><span class="ib on">✓</span></div></div>
+        <div style="font-weight:800;font-size:11px;margin-top:8px">🛣️ แวะระหว่างทาง</div>
+        <div class="slot" style="font-size:9.5px">☑️ <s style="color:var(--muted)">หมูทอด</s> · ⬜ หมี่เกี๊ยว</div>
+      </div></div></div></div>
+    <div>
+      <div class="steps">
+        <div class="step"><div><b>Meal Plan → 🗓️ แผนกิน → +</b><span>ตั้งชื่อทริป เลือกวันเริ่ม–วันสุดท้าย และมื้อที่วางแผน (เช้า / กลางวัน / เย็น / ดึก)</span></div></div>
+        <div class="step"><div><b>มื้อไหนยังไม่ตัดสินใจ = ??</b><span>มื้อที่ไม่กิน กด <span class="kbd">ข้าม</span></span></div></div>
+        <div class="step"><div><b>＋ เสนอตัวเลือก</b><span>เลือกร้านจากที่กลุ่มเคยแนะนำ หรือพิมพ์ไอเดีย เช่น "อาหารจีน"</span></div></div>
+        <div class="step"><div><b>👍 โหวต แล้ว ✓ เลือก</b><span>เห็นชื่อคนโหวตทุกคน · ตัวเลือกที่ถูกเลือกเป็นสีส้ม และขึ้นเป็นมื้อนั้น</span></div></div>
+        <div class="step"><div><b>🛣️ แวะระหว่างทาง + 📤 แชร์แผน</b><span>จดของกินระหว่างทาง ติ๊กเมื่อกินแล้ว · แชร์สรุปทั้งทริปเข้า Messenger</span></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 หารค่าอาหาร -->
+<section id="split">
+  <div class="sh"><div class="num">9</div><h2>หารค่าอาหาร / ค่าวัตถุดิบ</h2></div>
+  <p class="lead">ต่างคนต่างซื้อของมาทำกินกันเอง — แอปคิดให้ว่าใครต้องโอนให้ใครเท่าไหร่</p>
+  <div class="flow">
+    <div class="fx"><div class="ico">🧾</div><b>สร้างบิล</b><small>Meal Plan → 💸 หารค่าอาหาร → + หรือในแผนทริป → ＋ สร้างบิล</small></div>
+    <div class="ar">→</div>
+    <div class="fx"><div class="ico">👥</div><b>เลือกคนร่วมหาร</b><small>สมาชิกกลุ่ม + เพิ่มชื่อเพื่อนที่ไม่ได้ใช้แอปได้</small></div>
+    <div class="ar">→</div>
+    <div class="fx"><div class="ico">🛒</div><b>＋ รายการ</b><small>ซื้ออะไร · ราคา · ใครจ่าย · หารกับใคร</small></div>
+    <div class="ar">→</div>
+    <div class="fx"><div class="ico">🔁</div><b>ดูว่าใครโอนให้ใคร</b><small>ติ๊กเมื่อโอนแล้ว · 📤 แชร์สรุป</small></div>
+  </div>
+
+  <h3 style="margin:26px 0 10px;font-size:20px">ตัวอย่าง: หมูกระทะ 3 คน 🥓</h3>
+  <div class="grid g2">
+    <div>
+      <table class="bill">
+        <tr><th>ซื้ออะไร</th><th>คนจ่าย</th><th>หารกับ</th><th style="text-align:right">ราคา</th></tr>
+        <tr><td>🥩 หมูสามชั้น 2 กก.</td><td>Tony</td><td>ทุกคน</td><td class="n">C$60</td></tr>
+        <tr><td>🥬 ผักรวม</td><td>Ploy</td><td>ทุกคน</td><td class="n">C$15</td></tr>
+        <tr><td>🍺 เบียร์ 1 ลัง</td><td>Bank</td><td><b>เฉพาะ Tony, Bank</b></td><td class="n">C$30</td></tr>
+        <tr><td colspan="3"><b>รวม</b> · เฉลี่ยต่อหัว C$35</td><td class="n">C$105</td></tr>
+      </table>
+      <div class="tip">เบียร์หารเฉพาะคนดื่ม: ตอนเพิ่มรายการ แตะชื่อคนที่ไม่ดื่มออกจาก "หารกับใคร"</div>
+    </div>
+    <div>
+      <div class="res">
+        <div class="row"><b>Tony</b><small style="color:var(--muted)">จ่าย 60 · ส่วนตัว 40</small><span class="pos">ได้คืน C$20</span></div>
+        <div class="row"><b>Ploy</b><small style="color:var(--muted)">จ่าย 15 · ส่วนตัว 25</small><span class="neg">ต้องจ่าย C$10</span></div>
+        <div class="row"><b>Bank</b><small style="color:var(--muted)">จ่าย 30 · ส่วนตัว 40</small><span class="neg">ต้องจ่าย C$10</span></div>
+      </div>
+      <div style="display:grid;gap:8px;margin-top:12px">
+        <div class="xf">☑️ Ploy <span class="arrow">→</span> Tony <span class="amt">C$10</span></div>
+        <div class="xf">⬜ Bank <span class="arrow">→</span> Tony <span class="amt">C$10</span></div>
+      </div>
+      <div class="good">แอปจับคู่ให้ <b>โอนน้อยครั้งที่สุด</b> และคิดเป็นเซนต์/สตางค์ ยอดรวมของทุกคนเท่ายอดบิลพอดี</div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 อัปเดต -->
+<section id="update">
+  <div class="sh"><div class="num">10</div><h2>อัปเดตแอป</h2></div>
+  <p class="lead">ไม่ต้องทำอะไร — แอปเช็กเวอร์ชันใหม่ทุกครั้งที่เปิดหรือสลับกลับมา</p>
+  <div class="grid g3">
+    <div class="card"><div class="ico">🆕</div><h3>อัปเดตอัตโนมัติ</h3><p>ขึ้นข้อความ "พบเวอร์ชันใหม่ … กำลังอัปเดต" แล้วโหลดใหม่ให้เอง</p></div>
+    <div class="card"><div class="ico">📝</div><h3>กำลังกรอกฟอร์มอยู่?</h3><p>แอปจะไม่รีโหลดทันที แต่ขึ้นแถบ "แตะเพื่ออัปเดต" ให้กดเองเมื่อพร้อม ข้อมูลที่พิมพ์ไม่หาย</p></div>
+    <div class="card"><div class="ico">ℹ️</div><h3>ดูเวอร์ชัน</h3><p>แตะชื่อกลุ่มด้านบน → ส่วน "เวอร์ชันแอป" มีปุ่ม <b>🔄 เช็กอัปเดต</b> และ <b>♻️ ล้างแคชและโหลดใหม่</b> (ข้อมูลไม่หาย)</p></div>
+  </div>
+</section>
+
+<!-- 11 FAQ -->
+<section id="faq">
+  <div class="sh"><div class="num">?</div><h2>คำถามที่พบบ่อย</h2></div>
+  <details><summary>เปิดแอปแล้วไม่เห็นร้านที่เพื่อนเพิ่ม</summary><p>เช็กว่าอยู่กลุ่มเดียวกันไหม: แตะชื่อกลุ่มด้านบน แล้วเทียบ <b>โค้ดเชิญ</b> กับเพื่อน ถ้าโค้ดไม่ตรง แปลว่าอยู่คนละกลุ่ม → <b>＋ สร้าง / เข้าร่วมกลุ่มอื่น</b> แล้วใส่โค้ดของเพื่อน</p></details>
+  <details><summary>เปิดจาก Safari เห็นข้อมูล แต่เปิดจากไอคอนไม่เห็น</summary><p>iPhone แยกข้อมูลสองที่นี้ออกจากกัน ต้องเข้าร่วมกลุ่มด้วยโค้ดในแอปบนหน้าจอโฮมอีกครั้ง หลังจากนั้นใช้แค่ไอคอนบนหน้าจอโฮม</p></details>
+  <details><summary>วางลิงก์ Google Maps แล้วหมุดไปผิดเมือง</summary><p>ลิงก์บางแบบมีแค่ชื่อร้าน แอปจึงต้องค้นหาเอง ถ้าเจอสาขาที่ไกลเกิน 25 กม. แอปจะเตือนแทนการปักหมุด — แตะแผนที่ปักหมุดเอง หรือลากหมุดให้ตรงร้าน</p></details>
+  <details><summary>กด 🔎 แล้วหาร้านไม่เจอ</summary><p>การค้นหาใช้ข้อมูล OpenStreetMap ซึ่งร้านเล็กบางร้านยังไม่มี วิธีที่แม่นที่สุดคือ Copy link จากแอป Google Maps มาวาง</p></details>
+  <details><summary>เปลี่ยนชื่อเล่นได้ไหม</summary><p>ได้ แตะชื่อกลุ่มด้านบน → ช่อง "ชื่อเล่นของฉัน" → บันทึกชื่อ (เปลี่ยนให้ทุกกลุ่ม)</p></details>
+  <details><summary>ข้อมูลเก็บที่ไหน ปลอดภัยไหม</summary><p>เก็บบน Firebase แยกตามกลุ่ม คนที่ไม่มีโค้ดเชิญอ่านข้อมูลกลุ่มไม่ได้ · ล้างแคชแอปไม่ทำให้ข้อมูลหาย</p></details>
+</section>
+
+</main>
+
+<footer>
+  <div style="font-size:40px">🍜</div>
+  <b style="color:var(--ink);font-size:18px">กินพุงแตก</b><br>อร่อยที่ไหน บอกกันในกลุ่ม
+  <br><a class="cta" href="./">เปิดแอป →</a>
+</footer>
+</body>
+</html>

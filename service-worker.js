@@ -2,7 +2,7 @@
 // แอปลงทะเบียนไฟล์นี้เป็น service-worker.js?v=<APP_VERSION> → เปลี่ยนเลขเวอร์ชันใน index.html = แคชใหม่อัตโนมัติ
 const VERSION = new URL(self.location.href).searchParams.get('v') || '0';
 const CACHE = 'ginpoongtak-' + VERSION;
-const ASSETS = ['./', './index.html', './manifest.json', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
+const ASSETS = ['./', './index.html', './manifest.json', './apple-touch-icon.png', './icon-192.png', './icon-512.png', './manual.html'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(

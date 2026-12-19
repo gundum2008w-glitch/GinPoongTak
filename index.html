@@ -254,7 +254,7 @@ legend{font-weight:700;padding:0 6px}
 <script type="module">
 /* ============ เวอร์ชัน ============ */
 // เปลี่ยนเลขนี้ทุกครั้งที่อัปโหลด index.html ใหม่ — แอปของทุกคนจะเห็นแจ้งเตือนและอัปเดตเอง
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.4.1';
 const APP_DATE = '18 ธ.ค. 2026';
 
 /* ============ ตั้งค่า Firebase (ว่าง = โหมดทดลอง) ============ */
@@ -616,7 +616,7 @@ function renderOnboard() {
     <label>เข้าร่วมด้วยโค้ดเชิญจากเพื่อน<input id="oCode" placeholder="ABC123" maxlength="6" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:3px"></label>
     <button class="btn block" id="oJoin">เข้าร่วมกลุ่ม</button>
     ${S.groups.length ? '<button class="btn ghost block" id="oBack">← กลับไปกลุ่มเดิม</button>' : ''}
-    <p class="by" style="text-align:center;margin-top:24px">v${APP_VERSION}</p>`;
+    <p class="by" style="text-align:center;margin-top:24px"><a href="manual.html" target="_blank" rel="noopener">📖 คู่มือการใช้งาน</a> · v${APP_VERSION}</p>`;
   const nickOk = () => { const n = $('#oNick').value.trim(); if (!n) { toast('ใส่ชื่อเล่นก่อนนะ'); return null; } S.nick = n; localStorage.setItem('aroi_nick', n); return n; };
   $('#oCreate').onclick = async () => {
     const n = nickOk(); if (!n) return; const gname = $('#oGroup').value.trim(); if (!gname) return toast('ตั้งชื่อกลุ่มก่อน');
@@ -1535,6 +1535,7 @@ function groupSheet() {
     <label>ชื่อเล่นของฉัน<input id="gNick" value="${esc(S.nick)}" maxlength="30"></label>
     <button class="btn block" id="saveNick">บันทึกชื่อ</button>
     <button class="btn primary block" id="newGrp">+ สร้าง / เข้าร่วมกลุ่มอื่น</button>
+    <a class="btn block" href="manual.html" target="_blank" rel="noopener" style="margin-top:10px">📖 คู่มือการใช้งาน</a>
     <div class="verbox"><b>ℹ️ เวอร์ชันแอป</b>
       <div class="line"><span>ที่ใช้อยู่</span><b>v${APP_VERSION}</b></div>
       <div class="line"><span>อัปเดตเมื่อ</span><b>${APP_DATE}</b></div>
