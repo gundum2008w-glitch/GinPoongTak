@@ -240,7 +240,7 @@ legend{font-weight:700;padding:0 6px}
 <script type="module">
 /* ============ เวอร์ชัน ============ */
 // เปลี่ยนเลขนี้ทุกครั้งที่อัปโหลด index.html ใหม่ — แอปของทุกคนจะเห็นแจ้งเตือนและอัปเดตเอง
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 const APP_DATE = '18 ธ.ค. 2026';
 
 /* ============ ตั้งค่า Firebase (ว่าง = โหมดทดลอง) ============ */
@@ -259,12 +259,17 @@ const LINK_RESOLVER = "https://ginpoongtak-link.gundum2008w.workers.dev/";
 const DEFAULT_VIEW = { lat: 43.2, lng: -80.4, zoom: 7 };
 
 /* ============ ค่าคงที่ ============ */
+// [ชื่อ, สีหมุด, กลุ่ม food|drink, อีโมจิ]
 const CUISINES = [
-  ['ไทย','#e8590c'],['อีสาน','#d9480f'],['ก๋วยเตี๋ยว/เส้น','#2b8a3e'],['ญี่ปุ่น','#c92a2a'],
-  ['เกาหลี','#a61e4d'],['จีน','#862e9c'],['เวียดนาม','#5f3dc4'],['อินเดีย','#364fc7'],
-  ['ตะวันตก','#1864ab'],['ซีฟู้ด','#0b7285'],['ปิ้งย่าง/ชาบู','#087f5b'],
-  ['คาเฟ่/ของหวาน','#5c940d'],['ฟาสต์ฟู้ด','#e67700'],['อื่นๆ','#495057']
+  ['ไทย','#e8590c','food','🍛'],['อีสาน','#d9480f','food','🌶️'],['ก๋วยเตี๋ยว/เส้น','#2b8a3e','food','🍜'],['ญี่ปุ่น','#c92a2a','food','🍣'],
+  ['เกาหลี','#a61e4d','food','🥘'],['จีน','#862e9c','food','🥟'],['เวียดนาม','#5f3dc4','food','🍲'],['อินเดีย','#364fc7','food','🍛'],
+  ['ตะวันตก','#1864ab','food','🍝'],['ซีฟู้ด','#0b7285','food','🦐'],['ปิ้งย่าง/ชาบู','#087f5b','food','🥩'],
+  ['ฟาสต์ฟู้ด','#e67700','food','🍔'],['อื่นๆ','#495057','food','🍽️'],
+  ['กาแฟ','#6f4e37','drink','☕'],['ชาไข่มุก/ชานม','#b5651d','drink','🧋'],['ชา','#5c940d','drink','🍵'],
+  ['น้ำผลไม้/สมูทตี้','#f08c00','drink','🥤'],['คาเฟ่/ของหวาน','#d6336c','drink','🍰'],['เบเกอรี่','#c2853d','drink','🥐'],['บาร์/เบียร์','#e0a800','drink','🍺']
 ];
+const cKind = c => (CUISINES.find(x => x[0] === c) || [])[2] || 'food';
+const cEmoji = c => (CUISINES.find(x => x[0] === c) || [])[3] || '';
 const CUR = { CAD:'C$', THB:'฿', USD:'US$' };
 const cColor = c => (CUISINES.find(x => x[0] === c) || [0,'#495057'])[1];
 
@@ -625,14 +630,21 @@ function fillFilterOptions() {
   const cuis = [...new Set(S.places.map(p => p.cuisine).filter(Boolean))].sort();
   const cities = [...new Set(S.places.map(p => p.city).filter(Boolean))].sort();
   const set = (sel, all, list, cur) => { sel.innerHTML = `<option value="">${all}</option>` + list.map(x => `<option ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join(''); };
-  set($('#fCuisineSel'), 'ทุกประเภท', cuis, S.fCuisine); set($('#fCitySel'), 'ทุกเมือง', cities, S.fCity);
+  const opt = c => `<option value="${esc(c)}" ${c === S.fCuisine ? 'selected' : ''}>${cEmoji(c)} ${esc(c)}</option>`;
+  const fd = cuis.filter(c => cKind(c) === 'food'), dr = cuis.filter(c => cKind(c) === 'drink');
+  $('#fCuisineSel').innerHTML = `<option value="">ทุกประเภท</option>`
+    + `<option value="@food" ${S.fCuisine === '@food' ? 'selected' : ''}>🍽️ อาหารทั้งหมด</option><option value="@drink" ${S.fCuisine === '@drink' ? 'selected' : ''}>🥤 เครื่องดื่มทั้งหมด</option>`
+    + (fd.length ? `<optgroup label="ร้านอาหาร">${fd.map(opt).join('')}</optgroup>` : '')
+    + (dr.length ? `<optgroup label="เครื่องดื่ม / คาเฟ่">${dr.map(opt).join('')}</optgroup>` : '');
+  set($('#fCitySel'), 'ทุกเมือง', cities, S.fCity);
 }
 const coverOf = pid => (S.photosByPlace[pid] || [])[0]?.photo || (S.byPlace[pid] || []).find(d => d.photo)?.photo;
 
 function filteredPlaces() {
   const q = S.q.trim().toLowerCase();
   let list = S.places.filter(p => {
-    if (S.fCuisine && p.cuisine !== S.fCuisine) return false;
+    if (S.fCuisine === '@food' || S.fCuisine === '@drink') { if (!p.cuisine || cKind(p.cuisine) !== S.fCuisine.slice(1)) return false; }
+    else if (S.fCuisine && p.cuisine !== S.fCuisine) return false;
     if (S.fCity && p.city !== S.fCity) return false;
     if (!q) return true;
     const hay = [p.name, p.cuisine, p.city, p.address, p.note, p.addedByName, ...(S.byPlace[p.id] || []).map(d => d.name)].join(' ').toLowerCase();
@@ -666,7 +678,7 @@ function placeCard(p) {
     <div class="thumb" style="${cover ? `background-image:url('${cover}')` : ''}">${cover ? '' : '🍽️'}</div>
     <div class="info">
       <h3>${esc(p.name)}</h3>
-      <div class="meta">${p.cuisine ? `<span class="tag" style="--c:${cColor(p.cuisine)}">${esc(p.cuisine)}</span>` : ''}${p.city ? ' ' + esc(p.city) : ''}${dist != null ? ' · ' + fmtKm(dist) : ''}</div>
+      <div class="meta">${p.cuisine ? `<span class="tag" style="--c:${cColor(p.cuisine)}">${cEmoji(p.cuisine)} ${esc(p.cuisine)}</span>` : ''}${p.city ? ' ' + esc(p.city) : ''}${dist != null ? ' · ' + fmtKm(dist) : ''}</div>
       <div class="meta">${r.n ? `<b class="star">★ ${r.avg.toFixed(1)}</b> (${r.n})` : 'ยังไม่มีดาว'}${p.pricePerHead ? ` · ~${money(p.pricePerHead, p.currency)}/หัว` : ''}</div>
       <div class="by">แนะนำโดย ${esc(p.addedByName || '?')} · ${n} เมนู</div>
     </div></article>`;
@@ -845,7 +857,7 @@ function openPlace(pid) {
     ${S.backPlan ? `<button class="btn sm" data-act="backplan" style="margin-bottom:6px">← กลับไปแผนกิน</button>` : ''}
     <div class="hero" ${cover ? `style="background-image:url('${cover}')" data-img="1"` : ''}>${cover ? '' : '🍽️'}</div>
     <h2>${esc(p.name)}</h2>
-    <div class="meta">${p.cuisine ? `<span class="tag" style="--c:${cColor(p.cuisine)}">${esc(p.cuisine)}</span> ` : ''}${esc(p.city || '')}${S.myPos && hasLoc(p) ? ' · ห่าง ' + fmtKm(km(S.myPos, p)) : ''}</div>
+    <div class="meta">${p.cuisine ? `<span class="tag" style="--c:${cColor(p.cuisine)}">${cEmoji(p.cuisine)} ${esc(p.cuisine)}</span> ` : ''}${esc(p.city || '')}${S.myPos && hasLoc(p) ? ' · ห่าง ' + fmtKm(km(S.myPos, p)) : ''}</div>
     <div class="statrow">
       <div><b class="star">★ ${r.n ? r.avg.toFixed(1) : '–'}</b><small>${r.n} คนให้ดาว</small></div>
       <div><b>${p.pricePerHead ? money(p.pricePerHead, p.currency) : '–'}</b><small>ต่อหัว</small></div>
@@ -909,7 +921,8 @@ function placeForm(p) {
   const isNew = !p; p = p || { currency: localStorage.getItem('aroi_cur') || 'CAD' };
   S.sheetMode = 'form';
   const f = { lat: hasLoc(p) ? p.lat : null, lng: hasLoc(p) ? p.lng : null, cuisine: p.cuisine || '', photo: null, stars: 0 };
-  const cuisines = CUISINES.map(c => c[0]); if (p.cuisine && !cuisines.includes(p.cuisine)) cuisines.push(p.cuisine);
+  const chipsOf = kind => CUISINES.filter(c => c[2] === kind).map(c => `<button type="button" class="chip ${c[0] === f.cuisine ? 'on' : ''}" data-c="${esc(c[0])}">${c[3]} ${esc(c[0])}</button>`).join('')
+    + (kind === 'food' && p.cuisine && !CUISINES.some(c => c[0] === p.cuisine) ? `<button type="button" class="chip on" data-c="${esc(p.cuisine)}">${esc(p.cuisine)}</button>` : '');
   const cities = [...new Set(S.places.map(x => x.city).filter(Boolean))];
   openSheet(`
     <h2>${isNew ? 'แนะนำร้านใหม่' : 'แก้ไขร้าน'}</h2>
@@ -928,8 +941,10 @@ function placeForm(p) {
     </div>
     <label>ย่าน / ที่อยู่<input id="fAddr" value="${esc(p.address || '')}" placeholder="เช่น นิมมาน ซอย 7"></label>
     <label>เมือง<input id="fCity" list="cityList" value="${esc(p.city || '')}" placeholder="เว้นว่างได้ ระบบจะเดาจากหมุด"><datalist id="cityList">${cities.map(c => `<option value="${esc(c)}">`).join('')}</datalist></label>
-    <div class="lbl">ประเภทอาหาร</div>
-    <div class="chips" id="fCui">${cuisines.map(c => `<button type="button" class="chip ${c === f.cuisine ? 'on' : ''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+    <div id="fCui">
+      <div class="lbl">🍽️ ร้านอาหาร</div><div class="chips">${chipsOf('food')}</div>
+      <div class="lbl">🥤 ร้านเครื่องดื่ม / คาเฟ่</div><div class="chips">${chipsOf('drink')}</div>
+    </div>
     <div class="row2">
       <label>ค่าใช้จ่ายต่อหัว (ประมาณ)<input id="fPrice" type="number" inputmode="decimal" min="0" value="${p.pricePerHead ?? ''}"></label>
       <label>สกุลเงิน<select id="fCur">${Object.keys(CUR).map(k => `<option ${p.currency === k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
@@ -942,7 +957,7 @@ function placeForm(p) {
       <div class="photo-pick"><div class="pv" id="pv">📷</div>
         <div><button type="button" class="btn sm" id="pickBtn">เลือก/ถ่ายรูป</button><input type="file" accept="image/*" id="fPhoto">
         <div class="by" style="margin-top:4px">ถ้ารูปมีพิกัด GPS จะปักหมุดให้อัตโนมัติ</div></div></div>
-      <label>ชื่อเมนู<input id="fDish" placeholder="เช่น ข้าวซอยไก่"></label>
+      <label>ชื่อเมนู<input id="fDish" placeholder="เช่น ข้าวซอยไก่, ชาไข่มุก"></label>
       <label>ราคา<input id="fDishPrice" type="number" inputmode="decimal" min="0"></label>
     </fieldset>` : ''}
     <button class="btn primary block" id="fSave">บันทึก</button>`,
@@ -1079,7 +1094,7 @@ function dishForm(p, d) {
     <div class="photo-pick"><div class="pv" id="pv" ${d.photo ? `style="background-image:url('${d.photo}')"` : ''}>${d.photo ? '' : '📷'}</div>
       <div><button type="button" class="btn sm" id="pickBtn">${d.photo ? 'เปลี่ยนรูป' : 'เลือก/ถ่ายรูป'}</button><input type="file" accept="image/*" id="fPhoto">
       ${d.photo ? '<button type="button" class="btn sm ghost danger" id="rmPhoto">ลบรูป</button>' : ''}</div></div>
-    <label>ชื่อเมนู *<input id="dName" value="${esc(d.name || '')}" placeholder="เช่น หมูกรอบผัดพริกเกลือ"></label>
+    <label>ชื่อเมนู *<input id="dName" value="${esc(d.name || '')}" placeholder="${cKind(p.cuisine) === 'drink' ? 'เช่น ชาไทยไข่มุก หวาน 50%, ลาเต้เย็น' : 'เช่น หมูกรอบผัดพริกเกลือ'}"></label>
     <div class="row2">
       <label>ราคา<input id="dPrice" type="number" inputmode="decimal" min="0" value="${d.price ?? ''}"></label>
       <label>สกุลเงิน<select id="dCur">${Object.keys(CUR).map(k => `<option ${(d.currency || p.currency || 'CAD') === k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
