@@ -1,4 +1,4 @@
-// กินพุงแตก — Link resolver (Cloudflare Worker) v4
+// กินพุงแตก — Link resolver (Cloudflare Worker) v5
 // แปลงลิงก์สั้นของ Google Maps (maps.app.goo.gl) → { url, name, lat, lng }
 // GET https://<worker>.workers.dev/?u=https://maps.app.goo.gl/xxxx   (เพิ่ม &debug=1 เพื่อดูรายละเอียด)
 const ALLOWED_ORIGIN = "https://gundum2008w-glitch.github.io";
@@ -34,7 +34,12 @@ function nameFrom(url, html) {
   return null;
 }
 const safeDecode = s => { try { return decodeURIComponent(s); } catch { return s; } };
-const unesc = s => s.replace(/\\u003d/g, "=").replace(/\\u0026/g, "&").replace(/&amp;/g, "&").replace(/\\\//g, "/");
+const unesc = s => s
+  .replace(/\\x([0-9a-f]{2})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
+  .replace(/\\u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
+  .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
+  .replace(/&#(\d+);/g, (_, d) => String.fromCharCode(+d))
+  .replace(/&amp;/g, "&").replace(/\\\//g, "/");
 
 export default {
   async fetch(req) {
@@ -66,7 +71,15 @@ export default {
         dbg.follow = { status: r.status, url: r.url, len: html.length, head: html.slice(0, 400) };
         if (r.url && !/goo\.gl/.test(new URL(r.url).hostname)) cur = r.url;
         // หน้าแบบ JS/meta redirect → หา URL google.com/maps ในหน้าแล้วเปิดต่อ
-        const inner = html.match(/https:\/\/(?:www\.|maps\.)?google\.[a-z.]+\/maps[^"'\s<>\\]+/);
+        if (debug) {
+          dbg.version = 5;
+          dbg.title = (html.match(/<title>([^<]*)<\/title>/i) || [])[1];
+          dbg.snips = [];
+          const re = /maps\/place|!3d|google\.[a-z.]+\/maps|location\.|http-equiv|window\.open|href="https/gi; let mm;
+          while ((mm = re.exec(html)) && dbg.snips.length < 8) dbg.snips.push(html.slice(Math.max(0, mm.index - 60), mm.index + 160));
+        }
+        let inner = html.match(/https?:\/\/(?:www\.|maps\.)?google\.[a-z.]+\/maps[^"'\s<>\\]+/);
+        if (!inner) { const rel = html.match(/\/maps\/place\/[^"'\s<>\\]+/); if (rel) inner = ["https://www.google.com" + rel[0]]; }
         if (inner) {
           dbg.inner = inner[0];
           if (!c) c = coordsFrom(safeDecode(inner[0]));
