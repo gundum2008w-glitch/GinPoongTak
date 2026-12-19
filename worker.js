@@ -1,5 +1,5 @@
-// กินพุงแตก — Link resolver (Cloudflare Worker) v6
-// แปลงลิงก์สั้นของ Google Maps (maps.app.goo.gl) → { url, name, lat, lng }
+// กินพุงแตก — Link resolver (Cloudflare Worker) v7
+// แปลงลิงก์สั้นของ Google Maps (maps.app.goo.gl) → { url, name, address, lat, lng }
 // GET https://<worker>.workers.dev/?u=https://maps.app.goo.gl/xxxx   (เพิ่ม &debug=1 เพื่อดูรายละเอียด)
 const ALLOWED_ORIGIN = "https://gundum2008w-glitch.github.io";
 const ALLOWED_HOSTS = /^(maps\.app\.goo\.gl|goo\.gl|g\.co)$/;
@@ -39,6 +39,16 @@ function nameFrom(url, html) {
 }
 // ตัดค่าที่เป็นรหัส/โทเคนของ Google ทิ้ง (เช่น EgSsRlD0GIWal9k...) และพิกัดล้วน
 const goodName = q => !!q && !/^-?\d+\.\d+,/.test(q) && !/^[A-Za-z0-9_-]{16,}$/.test(q.trim()) && q.length < 120;
+// ?q=ชื่อร้าน, ที่อยู่… → { name, address }
+function qInfo(url) {
+  try {
+    const q = new URL(url).searchParams.get("q");
+    if (!goodName(q)) return null;
+    const parts = q.split(/,\s*/);
+    return { name: parts[0].trim(), address: parts.slice(1).join(", ").trim() || null };
+  } catch { return null; }
+}
+const isSorry = u => /\/sorry\//.test(u);
 const safeDecode = s => { try { return decodeURIComponent(s); } catch { return s; } };
 const unesc = s => s
   .replace(/\\x([0-9a-f]{2})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
@@ -64,14 +74,15 @@ export default {
         const r = await fetch(cur, { redirect: "manual", headers: HOP_HDRS });
         const loc = r.headers.get("location");
         dbg.hops.push({ url: cur, status: r.status, location: loc });
-        if (!loc) break;
+        if (!loc || isSorry(loc)) break;          // อย่าไปหน้า google.com/sorry (หน้ากันบอท)
         cur = new URL(loc, cur).toString();
-        if (coordsFrom(safeDecode(cur))) break;
+        if (coordsFrom(safeDecode(cur)) || qInfo(cur)) break;   // ได้พิกัด หรือได้ชื่อ+ที่อยู่แล้ว พอ
       }
-      let c = coordsFrom(safeDecode(cur)), nm = nameFrom(cur);
+      const qi = qInfo(cur);
+      let c = coordsFrom(safeDecode(cur)), nm = qi ? qi.name : nameFrom(cur), addr = qi ? qi.address : null;
 
       // 2) ยังไม่ครบ → ให้ fetch ตาม redirect เอง แล้วอ่าน URL ปลายทาง + HTML
-      if (!c || !nm) {
+      if (!nm || (!c && !addr)) {
         const target = /goo\.gl/.test(new URL(cur).hostname) ? start.toString() : cur;
         const r = await fetch(target, { redirect: "follow", headers: HDRS });
         let html = unesc(await r.text());
@@ -79,7 +90,7 @@ export default {
         if (r.url && !/goo\.gl/.test(new URL(r.url).hostname)) cur = r.url;
         // หน้าแบบ JS/meta redirect → หา URL google.com/maps ในหน้าแล้วเปิดต่อ
         if (debug) {
-          dbg.version = 6;
+          dbg.version = 7;
           dbg.title = (html.match(/<title>([^<]*)<\/title>/i) || [])[1];
           dbg.snips = [];
           const re = /maps\/place|!3d|google\.[a-z.]+\/maps|location\.|http-equiv|window\.open|href="https/gi; let mm;
@@ -102,9 +113,11 @@ export default {
         if (!c) c = coordsFrom(safeDecode(cur)) || coordsFrom(html.slice(0, 400000));
         if (!nm) nm = nameFrom(cur, html);
       }
+      if (isSorry(cur)) cur = start.toString();
       const res = { url: cur };
       if (c) Object.assign(res, c);
-      if (nm) res.name = nm.trim();
+      if (nm && goodName(nm) && !/^https?:/.test(nm)) res.name = nm.trim();
+      if (addr) res.address = addr;
       return out(res);
     } catch (e) {
       return out({ error: String((e && e.message) || e) }, 500);

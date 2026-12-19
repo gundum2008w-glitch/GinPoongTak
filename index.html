@@ -750,7 +750,7 @@ function placeForm(p) {
           const j = await resp.json();
           if (j.error) throw new Error(j.error);
           const full = j.url ? parseShared(j.url) : {};
-          r = { ...full, lat: j.lat ?? full.lat, lng: j.lng ?? full.lng, name: r.name || (j.name && !/^[A-Za-z0-9_-]{16,}$/.test(j.name) ? j.name : '') || full.name, address: r.address, url: r.url, short: j.lat == null && full.lat == null };
+          r = { ...full, lat: j.lat ?? full.lat, lng: j.lng ?? full.lng, name: r.name || (j.name && !/^[A-Za-z0-9_-]{16,}$/.test(j.name) ? j.name : '') || full.name, address: r.address || j.address, url: r.url, short: j.lat == null && full.lat == null };
         } catch (e) { hint.textContent = '⚠️ อ่านลิงก์ไม่สำเร็จ (' + (e.name === 'AbortError' ? 'timeout' : e.message) + ')'; }
       }
       if (r.url) urlIn.value = r.url;
@@ -758,9 +758,9 @@ function placeForm(p) {
       if (r.address && !$('#fAddr').value.trim()) $('#fAddr').value = r.address;
       if (r.lat != null) { setLoc(r.lat, r.lng); hint.textContent = '✓ ได้ชื่อร้านและพิกัดจากลิงก์แล้ว'; }
       else if (r.address || r.name) {
-        hint.textContent = '⏳ กำลังหาพิกัดจากชื่อร้าน…';
-        refPoint().then(ref => geoSearch(r.address || r.name.replace(/\(.*?\)/g, '').trim(), ref)).then(rs => {
-          if (rs[0]) { setLoc(rs[0].lat, rs[0].lng); hint.textContent = '✓ ได้พิกัดจากชื่อร้าน — เช็กหมุดอีกที'; }
+        hint.textContent = r.address ? '⏳ ได้ชื่อร้านแล้ว กำลังหาพิกัดจากที่อยู่…' : '⏳ กำลังหาพิกัดจากชื่อร้าน…';
+        refPoint().then(ref => geoSearch(r.address ? r.address.split(',').slice(0, 2).join(',') : r.name.replace(/\(.*?\)/g, '').trim(), ref)).then(rs => {
+          if (rs[0]) { setLoc(rs[0].lat, rs[0].lng); hint.textContent = '✓ ได้ชื่อร้านและพิกัดแล้ว — เช็กหมุดอีกที'; }
           else hint.textContent = 'ได้ชื่อร้านแล้ว แต่หาพิกัดไม่เจอ — แตะแผนที่ปักหมุดเอง';
         }).catch(() => hint.textContent = 'หาพิกัดไม่สำเร็จ — แตะแผนที่ปักหมุดเอง');
       }
