@@ -76,7 +76,7 @@ main{padding:0 16px calc(var(--safe-b) + 110px)}
 .leaflet-popup-content{font-size:14px;margin:10px 12px}
 .leaflet-popup-content a{color:var(--acc);font-weight:700}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex;padding:6px 8px calc(var(--safe-b) + 6px)}
-nav button{flex:1;border:0;background:none;padding:6px 0;font-size:15px;font-weight:600;letter-spacing:.2px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button{flex:1;min-width:0;border:0;background:none;padding:6px 0;font-size:13.5px;font-weight:600;letter-spacing:0;white-space:nowrap;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
 nav button span{font-size:26px;line-height:1.1;filter:grayscale(1);opacity:.6}
 nav button.on{color:var(--acc);font-weight:700}
 nav button.on span{filter:none;opacity:1}
@@ -242,6 +242,7 @@ legend{font-weight:700;padding:0 6px}
     <button data-v="dishes"><span>🍜</span>Dishes</button>
     <button data-v="map"><span>🗺️</span>Map</button>
     <button data-v="plan"><span>🗓️</span>Meal Plan</button>
+    <button data-v="settings"><span>⚙️</span>Settings</button>
   </nav>
 </div>
 
@@ -254,7 +255,7 @@ legend{font-weight:700;padding:0 6px}
 <script type="module">
 /* ============ เวอร์ชัน ============ */
 // เปลี่ยนเลขนี้ทุกครั้งที่อัปโหลด index.html ใหม่ — แอปของทุกคนจะเห็นแจ้งเตือนและอัปเดตเอง
-const APP_VERSION = '1.4.1';
+const APP_VERSION = '1.4.2';
 const APP_DATE = '18 ธ.ค. 2026';
 
 /* ============ ตั้งค่า Firebase (ว่าง = โหมดทดลอง) ============ */
@@ -1527,7 +1528,8 @@ async function shareBill(b) {
 function groupSheet() {
   S.sheetMode = 'group'; const g = group();
   openSheet(`
-    <h2>กลุ่มของฉัน</h2>
+    <h2>⚙️ ตั้งค่า</h2>
+    <div class="lbl" style="margin-top:4px">กลุ่มของฉัน (แตะเพื่อสลับ)</div>
     <div class="glist">${S.groups.map(x => `<div class="gi ${x.id === S.gid ? 'on' : ''}" data-gid="${esc(x.id)}"><b>${esc(x.name)}</b><span class="muted">${(x.members || []).length} คน</span></div>`).join('')}</div>
     ${g ? `<div class="lbl">โค้ดเชิญเพื่อนเข้า "${esc(g.name)}"</div><div class="code">${esc(g.code)}</div>
       <button class="btn block" id="shareCode" style="margin-top:0">📤 ส่งโค้ดเชิญ</button>
@@ -1571,6 +1573,7 @@ $('#sortSel').onchange = async e => { S.sort = e.target.value; if (S.sort === 'n
 $('#liveBtn').onclick = () => LIVE.watch != null ? stopSharing() : liveSheet();
 $('#meBtn').onclick = async () => { try { const p = await getPos(); renderMap(); map.setView([p.lat, p.lng], 14); } catch (e) {} };
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  if (b.dataset.v === 'settings') return groupSheet();
   S.view = b.dataset.v; document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
   $({ places: '#vPlaces', dishes: '#vDishes', map: '#vMap', plan: '#vPlan' }[S.view]).classList.add('on'); render();
