@@ -760,7 +760,9 @@ function placeForm(p) {
       else if (r.address || r.name) {
         hint.textContent = r.address ? '⏳ ได้ชื่อร้านแล้ว กำลังหาพิกัดจากที่อยู่…' : '⏳ กำลังหาพิกัดจากชื่อร้าน…';
         refPoint().then(ref => geoSearch(r.address ? r.address.split(',').slice(0, 2).join(',') : r.name.replace(/\(.*?\)/g, '').trim(), ref)).then(rs => {
-          if (rs[0]) { setLoc(rs[0].lat, rs[0].lng); hint.textContent = '✓ ได้ชื่อร้านและพิกัดแล้ว — เช็กหมุดอีกที'; }
+          // ค้นจากชื่ออย่างเดียว: ปักให้อัตโนมัติเฉพาะสาขาที่อยู่ใกล้ (≤ 25 กม.) กันไปเจอสาขาต่างเมือง
+          if (rs[0] && (r.address || rs[0].d <= 25)) { setLoc(rs[0].lat, rs[0].lng); hint.textContent = '✓ ได้ชื่อร้านและพิกัดแล้ว — เช็กหมุดอีกที'; }
+          else if (rs[0]) hint.textContent = `ได้ชื่อร้านแล้ว แต่สาขาที่ใกล้สุดที่หาเจออยู่ห่าง ${fmtKm(rs[0].d)} — อาจไม่ใช่ร้านนี้ แตะแผนที่ปักหมุดเอง`;
           else hint.textContent = 'ได้ชื่อร้านแล้ว แต่หาพิกัดไม่เจอ — แตะแผนที่ปักหมุดเอง';
         }).catch(() => hint.textContent = 'หาพิกัดไม่สำเร็จ — แตะแผนที่ปักหมุดเอง');
       }
