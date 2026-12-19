@@ -1,8 +1,11 @@
-// กินพุงแตก — Link resolver (Cloudflare Worker) v3
+// กินพุงแตก — Link resolver (Cloudflare Worker) v4
 // แปลงลิงก์สั้นของ Google Maps (maps.app.goo.gl) → { url, name, lat, lng }
 // GET https://<worker>.workers.dev/?u=https://maps.app.goo.gl/xxxx   (เพิ่ม &debug=1 เพื่อดูรายละเอียด)
 const ALLOWED_ORIGIN = "https://gundum2008w-glitch.github.io";
 const ALLOWED_HOSTS = /^(maps\.app\.goo\.gl|goo\.gl|g\.co)$/;
+// สำคัญ: ถ้าส่ง User-Agent แบบเบราว์เซอร์ Google จะตอบเป็นหน้า HTML (200) แทน redirect
+// ส่งแบบ client ธรรมดา → ได้ 302 ไปยัง google.com/maps/place/ชื่อร้าน/@lat,lng...!3d…!4d…
+const HOP_HDRS = { "User-Agent": "curl/8.4.0", "Accept": "*/*" };
 const HDRS = {
   "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
   "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
@@ -47,7 +50,7 @@ export default {
       // 1) ตาม redirect ทีละขั้น
       let cur = start.toString();
       for (let i = 0; i < 8; i++) {
-        const r = await fetch(cur, { redirect: "manual", headers: HDRS });
+        const r = await fetch(cur, { redirect: "manual", headers: HOP_HDRS });
         const loc = r.headers.get("location");
         dbg.hops.push({ url: cur, status: r.status, location: loc });
         if (!loc) break;
