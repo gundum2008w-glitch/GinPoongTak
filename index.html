@@ -38,7 +38,7 @@ header .grp small{font-size:13px;font-weight:500;color:var(--muted);display:bloc
 .search:focus{border-color:var(--acc)}
 .selrow{display:flex;gap:8px;margin-top:8px;overflow-x:auto}
 .selrow select{flex:1;min-width:0;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 10px;font-size:14px}
-main{padding:0 16px calc(var(--safe-b) + 96px)}
+main{padding:0 16px calc(var(--safe-b) + 110px)}
 .view{display:none}.view.on{display:block}
 .card{display:flex;gap:12px;background:var(--card);border-radius:var(--r);padding:10px;margin-bottom:10px;box-shadow:0 1px 3px rgba(80,40,0,.06);cursor:pointer}
 .thumb{width:84px;height:84px;flex:none;border-radius:12px;background:var(--acc2) center/cover;display:grid;place-items:center;font-size:30px}
@@ -64,11 +64,11 @@ main{padding:0 16px calc(var(--safe-b) + 96px)}
 .leaflet-popup-content{font-size:14px;margin:10px 12px}
 .leaflet-popup-content a{color:var(--acc);font-weight:700}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex;padding:6px 8px calc(var(--safe-b) + 6px)}
-nav button{flex:1;border:0;background:none;padding:6px 0;font-size:12px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
-nav button span{font-size:22px;filter:grayscale(1);opacity:.6}
+nav button{flex:1;border:0;background:none;padding:6px 0;font-size:15px;font-weight:600;letter-spacing:.2px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button span{font-size:26px;line-height:1.1;filter:grayscale(1);opacity:.6}
 nav button.on{color:var(--acc);font-weight:700}
 nav button.on span{filter:none;opacity:1}
-.fab{position:fixed;right:18px;bottom:calc(var(--safe-b) + 76px);z-index:31;width:58px;height:58px;border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:32px;line-height:1;box-shadow:0 6px 18px rgba(232,89,12,.45)}
+.fab{position:fixed;right:18px;bottom:calc(var(--safe-b) + 86px);z-index:31;width:58px;height:58px;border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:32px;line-height:1;box-shadow:0 6px 18px rgba(232,89,12,.45)}
 #sheet{position:fixed;inset:0;z-index:1000;display:none}
 #sheet.open{display:block}
 #sheet .dim{position:absolute;inset:0;background:rgba(30,15,0,.4)}
@@ -210,10 +210,10 @@ legend{font-weight:700;padding:0 6px}
   </main>
   <button class="fab" id="fab" aria-label="เพิ่มร้าน">+</button>
   <nav>
-    <button data-v="places" class="on"><span>🏠</span>ร้าน</button>
-    <button data-v="dishes"><span>🍜</span>เมนู</button>
-    <button data-v="map"><span>🗺️</span>แผนที่</button>
-    <button data-v="plan"><span>🗓️</span>แผนกิน</button>
+    <button data-v="places" class="on"><span>🏠</span>Places</button>
+    <button data-v="dishes"><span>🍜</span>Dishes</button>
+    <button data-v="map"><span>🗺️</span>Map</button>
+    <button data-v="plan"><span>🗓️</span>Meal Plan</button>
   </nav>
 </div>
 
@@ -226,7 +226,7 @@ legend{font-weight:700;padding:0 6px}
 <script type="module">
 /* ============ เวอร์ชัน ============ */
 // เปลี่ยนเลขนี้ทุกครั้งที่อัปโหลด index.html ใหม่ — แอปของทุกคนจะเห็นแจ้งเตือนและอัปเดตเอง
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.1.1';
 const APP_DATE = '18 ธ.ค. 2026';
 
 /* ============ ตั้งค่า Firebase (ว่าง = โหมดทดลอง) ============ */
