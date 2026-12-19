@@ -9,6 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="กินพุงแตก">
 <meta name="theme-color" content="#fff8f1">
 <title>กินพุงแตก</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <!--
   กินพุงแตก — แอปแชร์ร้านอาหารในกลุ่มเพื่อน (MVP)
@@ -170,6 +172,9 @@ legend{font-weight:700;padding:0 6px}
 #viewer{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.92);display:none;place-items:center}
 #viewer.on{display:grid}
 #viewer img{max-width:100%;max-height:100%}
+#updBar{position:fixed;left:12px;right:12px;top:calc(var(--safe-t) + 8px);z-index:2500;border:0;border-radius:14px;padding:12px 14px;background:#2b2118;color:#fff;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:620px;margin:0 auto}
+.verbox{background:#fff;border-radius:12px;padding:10px 12px;margin-top:16px}
+.verbox .line{display:flex;justify-content:space-between;font-size:14px;padding:3px 0}
 #toast{position:fixed;left:50%;bottom:calc(var(--safe-b) + 150px);transform:translateX(-50%);background:#2b2118;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:3000;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
 .hide{display:none!important}
@@ -215,9 +220,15 @@ legend{font-weight:700;padding:0 6px}
 <div id="sheet"><div class="dim"></div><div class="panel"><div class="grab"></div><button class="x" id="sheetX">✕</button><div id="sheetBody"></div></div></div>
 <div id="viewer"><img alt=""></div>
 <div id="toast"></div>
+<button id="updBar" class="hide">🆕 มีเวอร์ชันใหม่ <b id="updVer"></b> — แตะเพื่ออัปเดต</button>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script type="module">
+/* ============ เวอร์ชัน ============ */
+// เปลี่ยนเลขนี้ทุกครั้งที่อัปโหลด index.html ใหม่ — แอปของทุกคนจะเห็นแจ้งเตือนและอัปเดตเอง
+const APP_VERSION = '1.1.0';
+const APP_DATE = '18 ธ.ค. 2026';
+
 /* ============ ตั้งค่า Firebase (ว่าง = โหมดทดลอง) ============ */
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDNpbUqQhlFdRDkvYFW_aOsUFgQN7mJJSQ",
@@ -545,7 +556,8 @@ function renderOnboard() {
     <p class="or">— หรือ (ถ้าเพื่อนสร้างกลุ่มไว้แล้ว) —</p>
     <label>เข้าร่วมด้วยโค้ดเชิญจากเพื่อน<input id="oCode" placeholder="ABC123" maxlength="6" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:3px"></label>
     <button class="btn block" id="oJoin">เข้าร่วมกลุ่ม</button>
-    ${S.groups.length ? '<button class="btn ghost block" id="oBack">← กลับไปกลุ่มเดิม</button>' : ''}`;
+    ${S.groups.length ? '<button class="btn ghost block" id="oBack">← กลับไปกลุ่มเดิม</button>' : ''}
+    <p class="by" style="text-align:center;margin-top:24px">v${APP_VERSION}</p>`;
   const nickOk = () => { const n = $('#oNick').value.trim(); if (!n) { toast('ใส่ชื่อเล่นก่อนนะ'); return null; } S.nick = n; localStorage.setItem('aroi_nick', n); return n; };
   $('#oCreate').onclick = async () => {
     const n = nickOk(); if (!n) return; const gname = $('#oGroup').value.trim(); if (!gname) return toast('ตั้งชื่อกลุ่มก่อน');
@@ -1160,7 +1172,12 @@ function groupSheet() {
     <label>ชื่อเล่นของฉัน<input id="gNick" value="${esc(S.nick)}" maxlength="30"></label>
     <button class="btn block" id="saveNick">บันทึกชื่อ</button>
     <button class="btn primary block" id="newGrp">+ สร้าง / เข้าร่วมกลุ่มอื่น</button>
-    <p class="by" style="margin-top:16px">${S.mode === 'demo' ? '⚠️ โหมดทดลอง: ข้อมูลอยู่ในเบราว์เซอร์เครื่องนี้ ใส่ FIREBASE_CONFIG เพื่อซิงก์กับเพื่อน' : '☁️ ซิงก์ผ่าน Firebase'}</p>`,
+    <div class="verbox"><b>ℹ️ เวอร์ชันแอป</b>
+      <div class="line"><span>ที่ใช้อยู่</span><b>v${APP_VERSION}</b></div>
+      <div class="line"><span>อัปเดตเมื่อ</span><b>${APP_DATE}</b></div>
+      <div class="line"><span>ล่าสุดบน GitHub</span><b id="remoteVer">–</b></div>
+      <div class="btnrow" style="margin:8px 0 0"><button class="btn sm" id="chkUpd">🔄 เช็กอัปเดต</button><button class="btn sm" id="forceUpd">♻️ ล้างแคชและโหลดใหม่</button></div>
+      <p class="by" style="margin:6px 0 0">ล้างแคชไม่ลบข้อมูล ร้านและกลุ่มอยู่บน Firebase · ${S.mode === 'demo' ? '⚠️ โหมดทดลอง' : '☁️ ซิงก์ผ่าน Firebase'}</p></div>`,
   body => {
     body.querySelectorAll('[data-gid]').forEach(el => el.onclick = () => { selectGroup(el.dataset.gid); render(); });
     if ($('#shareCode')) $('#shareCode').onclick = async () => {
@@ -1171,6 +1188,9 @@ function groupSheet() {
       S.nick = n; localStorage.setItem('aroi_nick', n);
       try { await Promise.all(S.groups.map(x => store.setNick(x.id, S.user.uid, n))); S.groups.forEach(x => (x.memberNames ||= {})[S.user.uid] = n); toast('บันทึกแล้ว'); } catch (e) { toast(e.message); } };
     $('#newGrp').onclick = () => { closeSheet(); renderOnboard(); };
+    $('#chkUpd').onclick = () => checkUpdate(true);
+    $('#forceUpd').onclick = forceRefresh;
+    checkUpdate(false, true);
   });
 }
 
@@ -1194,6 +1214,50 @@ document.addEventListener('click', e => {
   const o = e.target.closest('[data-open]'); if (o) { e.preventDefault(); openPlace(o.dataset.open); return; }
   const c = e.target.closest('#vPlaces .card, #vDishes .tile'); if (c) openPlace(c.dataset.pid);
 });
+
+/* ============ อัปเดตเวอร์ชันใหม่ ============ */
+// อ่าน APP_VERSION จาก index.html ล่าสุดบน GitHub (ข้ามแคช) แล้วเทียบกับที่รันอยู่
+async function fetchRemoteVersion() {
+  const r = await fetch('index.html?check=' + Date.now(), { cache: 'no-store' });
+  const m = (await r.text()).match(/APP_VERSION\s*=\s*'([^']+)'/);
+  return m ? m[1] : null;
+}
+function newer(a, b) {
+  const x = a.split('.').map(Number), y = b.split('.').map(Number);
+  for (let k = 0; k < Math.max(x.length, y.length); k++) if ((x[k] || 0) !== (y[k] || 0)) return (x[k] || 0) > (y[k] || 0);
+  return false;
+}
+async function checkUpdate(manual, quiet) {
+  if (!navigator.onLine) { if (manual) toast('ไม่มีอินเทอร์เน็ต เช็กไม่ได้'); return; }
+  try {
+    const remote = await fetchRemoteVersion();
+    if ($('#remoteVer')) $('#remoteVer').textContent = remote ? 'v' + remote : '–';
+    if (quiet) return;
+    const hasNew = remote && newer(remote, APP_VERSION), key = 'triedUpdate-' + remote;
+    if (hasNew && (manual || !sessionStorage.getItem(key))) {
+      sessionStorage.setItem(key, '1');   // อัปเดตอัตโนมัติไม่เกินครั้งเดียวต่อเวอร์ชัน กันรีโหลดวนถ้า GitHub ยังแคชไฟล์เก่า
+      if (S.sheetMode === 'form' && !manual) { $('#updVer').textContent = 'v' + remote; $('#updBar').classList.remove('hide'); return; }  // กำลังกรอกฟอร์ม → ไม่รีโหลดทันที
+      toast(`พบเวอร์ชันใหม่ v${remote} กำลังอัปเดต…`);
+      setTimeout(forceRefresh, 1200);
+    } else if (manual) toast(hasNew ? 'GitHub ยังส่งไฟล์เก่าอยู่ ลองใหม่อีกไม่กี่นาที' : '✅ ใช้เวอร์ชันล่าสุดอยู่แล้ว');
+  } catch (e) { if (manual) toast('เช็กไม่สำเร็จ ลองอีกครั้ง'); }
+}
+// ล้างไฟล์แอปที่แคชไว้ (ไม่ใช่ข้อมูล) แล้วโหลดเวอร์ชันล่าสุด
+async function forceRefresh() {
+  try {
+    if ('caches' in window) for (const k of await caches.keys()) await caches.delete(k);
+    if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+  } catch (e) {}
+  location.replace(location.pathname + '?v=' + Date.now());
+}
+$('#updBar').onclick = forceRefresh;
+const ONLINE_HOST = location.protocol === 'https:' || location.hostname === 'localhost';
+if ('serviceWorker' in navigator && ONLINE_HOST) navigator.serviceWorker.register('service-worker.js?v=' + APP_VERSION, { updateViaCache: 'none' }).catch(() => {});
+if (ONLINE_HOST) {
+  checkUpdate(false);
+  // แอปบนหน้าจอโฮมของ iPhone กลับมาโดยไม่รีโหลด → เช็กใหม่ทุกครั้งที่สลับกลับมาที่แอป
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(false); });
+}
 
 /* ============ boot ============ */
 (async function boot() {
