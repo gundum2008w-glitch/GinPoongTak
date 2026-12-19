@@ -98,6 +98,32 @@ h3.sec{display:flex;justify-content:space-between;align-items:center;margin:18px
 .dish .dn{flex:1;min-width:0}
 .dish .dn b{display:block}
 .dish .dn small{color:var(--muted)}
+.plancard{background:#fff;border-radius:var(--r);padding:14px;margin-bottom:10px;box-shadow:0 1px 3px rgba(80,40,0,.06);cursor:pointer}
+.plancard h3{margin:0 0 4px;font-size:17px}
+.bar{height:6px;border-radius:9px;background:var(--acc2);margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.day{margin-top:16px}.day h4{margin:0 0 6px;font-size:15px;color:var(--acc)}
+.slot{background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.slot.skip{opacity:.5;padding:6px 12px}
+.slot .sh{display:flex;align-items:center;gap:8px}
+.slot .ml{font-weight:700;min-width:74px}
+.slot .ch{flex:1;min-width:0;font-weight:600}
+.slot .ch.q{color:var(--muted);font-weight:400}
+.slot .ch a{color:var(--ink)}
+.slot .tools{display:flex;gap:4px}
+.ib{border:1px solid var(--line);background:#fff;border-radius:9px;padding:4px 8px;font-size:12.5px}
+.ib.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.opts{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.opt{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;font-size:14px}
+.opt.chosen{border-color:var(--acc);background:var(--acc2)}
+.opt .ot{flex:1;min-width:0}.opt .ot small{display:block;color:var(--muted);font-size:11.5px}
+.opt .ot .lk{color:var(--acc);font-weight:600;cursor:pointer}
+.side{display:flex;align-items:center;gap:8px;background:#fff;border-radius:10px;padding:8px 10px;margin-bottom:6px}
+.side.done .st{text-decoration:line-through;color:var(--muted)}
+.side .st{flex:1}
+.pick{max-height:300px;overflow:auto;display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.pick button{text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 10px}
+.pick button small{display:block;color:var(--muted);font-size:12px}
+.mealchk{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
 .strip .ph{position:relative;flex:none}
 .strip img{width:96px;height:96px;object-fit:cover;border-radius:12px;display:block}
@@ -174,6 +200,7 @@ legend{font-weight:700;padding:0 6px}
   <main>
     <section class="view on" id="vPlaces"></section>
     <section class="view" id="vDishes"></section>
+    <section class="view" id="vPlan"></section>
     <section class="view" id="vMap"><div class="mapwrap"><div id="map"></div><button class="mapbtn" id="meBtn">📍 ใกล้ฉัน</button></div></section>
   </main>
   <button class="fab" id="fab" aria-label="เพิ่มร้าน">+</button>
@@ -181,6 +208,7 @@ legend{font-weight:700;padding:0 6px}
     <button data-v="places" class="on"><span>🏠</span>ร้าน</button>
     <button data-v="dishes"><span>🍜</span>เมนู</button>
     <button data-v="map"><span>🗺️</span>แผนที่</button>
+    <button data-v="plan"><span>🗓️</span>แผนกิน</button>
   </nav>
 </div>
 
@@ -220,6 +248,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rid = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
 const inviteCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('');
+const DEL = Symbol('delete');
 const normName = n => String(n || '').trim().toLowerCase().replace(/\s+/g, ' ').replace(/\//g, '_').slice(0, 200);
 const money = (v, cur) => (v === '' || v == null || isNaN(v)) ? '' : (CUR[cur] || '') + Number(v).toLocaleString('th-TH', {maximumFractionDigits: 2});
 const ratingInfo = p => { const v = Object.values(p.ratings || {}).filter(x => x > 0); return { n: v.length, avg: v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0 }; };
@@ -256,14 +285,22 @@ class LocalStore {
   async setNick(gid, uid, nick) { const g = this.d.groups[gid]; if (g) { g.memberNames[uid] = nick; this.persist(); } }
   async nameTaken(name) { return Object.values(this.d.groups).some(g => normName(g.name) === normName(name)); }
   async claimName() {}
-  watch(gid, onP, onD, onPh) { const f = () => { onP(Object.values(this.d.places[gid] || {}).map(x => ({...x}))); onD(Object.values(this.d.dishes[gid] || {}));
-      onPh(Object.values((this.d.photos || {})[gid] || {})); };
+  watch(gid, onP, onD, onPh, onPl) { const f = () => { onP(Object.values(this.d.places[gid] || {}).map(x => ({...x}))); onD(Object.values(this.d.dishes[gid] || {}));
+      onPh(Object.values((this.d.photos || {})[gid] || {})); onPl(Object.values((this.d.plans || {})[gid] || {}).map(x => JSON.parse(JSON.stringify(x)))); };
     this.ls.add(f); f(); return () => this.ls.delete(f); }
   async savePlace(gid, p) { const id = p.id || 'p_' + rid(10); this.d.places[gid][id] = { ...(this.d.places[gid][id] || {}), ...p, id }; this.persist(); return id; }
   async deletePlace(gid, pid) { delete this.d.places[gid][pid];
     for (const [k, v] of Object.entries(this.d.dishes[gid])) if (v.placeId === pid) delete this.d.dishes[gid][k];
     for (const [k, v] of Object.entries((this.d.photos || {})[gid] || {})) if (v.placeId === pid) delete this.d.photos[gid][k]; this.persist(); }
   async saveDish(gid, d) { const id = d.id || 'd_' + rid(10); this.d.dishes[gid][id] = { ...(this.d.dishes[gid][id] || {}), ...d, id }; this.persist(); return id; }
+  async savePlan(gid, pl) { const id = pl.id || 'n' + rid(10); const all = ((this.d.plans ||= {})[gid] ||= {});
+    all[id] = { ...(all[id] || {}), ...pl, id }; this.persist(); return id; }
+  async planUpdate(gid, id, upd) { const pl = this.d.plans[gid][id];
+    for (const [path, v] of Object.entries(upd)) { const ks = path.split('.'); let o = pl;
+      for (const k of ks.slice(0, -1)) o = (o[k] ||= {});
+      if (v === DEL) delete o[ks.at(-1)]; else o[ks.at(-1)] = v; }
+    this.persist(); }
+  async deletePlan(gid, id) { delete this.d.plans[gid][id]; this.persist(); }
   async savePhoto(gid, ph) { const id = 'f_' + rid(10); ((this.d.photos ||= {})[gid] ||= {})[id] = { ...ph, id }; this.persist(); return id; }
   async deletePhoto(gid, id) { delete this.d.photos[gid][id]; this.persist(); }
   async deleteDish(gid, did) { delete this.d.dishes[gid][did]; this.persist(); }
@@ -313,12 +350,13 @@ class FirebaseStore {
   async nameTaken(name) { try { return (await this.F.getDoc(this.ref('groupNames', normName(name)))).exists(); } catch (e) { return false; } }
   async claimName(name, gid) { try { const r = this.ref('groupNames', normName(name));
     if (!(await this.F.getDoc(r)).exists()) await this.F.setDoc(r, { gid, name }); } catch (e) {} }
-  watch(gid, onP, onD, onPh) {
+  watch(gid, onP, onD, onPh, onPl) {
     const { onSnapshot } = this.F, err = e => toast('โหลดข้อมูลไม่ได้: ' + (e.code || e.message));
+    const e2 = onSnapshot(this.col('groups', gid, 'plans'), s => onPl(s.docs.map(d => ({ id: d.id, ...d.data() }))), err);
     const c = onSnapshot(this.col('groups', gid, 'photos'), s => onPh(s.docs.map(d => ({ id: d.id, ...d.data() }))), err);
     const a = onSnapshot(this.col('groups', gid, 'places'), s => onP(s.docs.map(d => ({ id: d.id, ...d.data() }))), err);
     const b = onSnapshot(this.col('groups', gid, 'dishes'), s => onD(s.docs.map(d => ({ id: d.id, ...d.data() }))), err);
-    return () => { a(); b(); c(); };
+    return () => { a(); b(); c(); e2(); };
   }
   async savePlace(gid, p) {
     const id = p.id || this.F.doc(this.col('groups', gid, 'places')).id; const { id: _, ...data } = p;
@@ -336,6 +374,12 @@ class FirebaseStore {
     await this.F.setDoc(this.ref('groups', gid, 'dishes', id), data, { merge: true }); return id;
   }
   async deleteDish(gid, did) { await this.F.deleteDoc(this.ref('groups', gid, 'dishes', did)); }
+  async savePlan(gid, pl) { const id = pl.id || this.F.doc(this.col('groups', gid, 'plans')).id; const { id: _, ...data } = pl;
+    await this.F.setDoc(this.ref('groups', gid, 'plans', id), data, { merge: true }); return id; }
+  async planUpdate(gid, id, upd) { const o = {};
+    for (const [k, v] of Object.entries(upd)) o[k] = v === DEL ? this.F.deleteField() : v;
+    await this.F.updateDoc(this.ref('groups', gid, 'plans', id), o); }
+  async deletePlan(gid, id) { await this.F.deleteDoc(this.ref('groups', gid, 'plans', id)); }
   async savePhoto(gid, ph) { const r = this.F.doc(this.col('groups', gid, 'photos')); await this.F.setDoc(r, ph); return r.id; }
   async deletePhoto(gid, id) { await this.F.deleteDoc(this.ref('groups', gid, 'photos', id)); }
   async rate(gid, pid, uid, s) { await this.F.updateDoc(this.ref('groups', gid, 'places', pid), { ['ratings.' + uid]: s }); }
@@ -346,7 +390,7 @@ const S = {
   mode: FIREBASE_CONFIG.apiKey ? 'cloud' : 'demo',
   user: null, nick: localStorage.getItem('aroi_nick') || '',
   groups: [], gid: localStorage.getItem('aroi_gid'),
-  places: [], dishes: [], photos: [], byPlace: {}, photosByPlace: {},
+  places: [], dishes: [], photos: [], plans: [], byPlace: {}, photosByPlace: {},
   view: 'places', q: '', fCuisine: '', fCity: '', sort: 'new',
   myPos: null, unsub: null, sheetMode: null, openPid: null, mapFitted: false
 };
@@ -526,17 +570,21 @@ function enter(gid) { $('#onboard').classList.remove('on'); $('#app').classList.
 /* ============ group / data ============ */
 function selectGroup(gid) {
   closeSheet(); S.gid = gid; localStorage.setItem('aroi_gid', gid);
-  if (S.unsub) S.unsub(); S.places = []; S.dishes = []; S.photos = []; S.mapFitted = false; S.fCity = ''; S.fCuisine = '';
+  if (S.unsub) S.unsub(); S.places = []; S.dishes = []; S.photos = []; S.plans = []; S.mapFitted = false; S.fCity = ''; S.fCuisine = '';
   $('#grpName').textContent = group()?.name || '—';
   if (group()) store.claimName(group().name, gid);
   $('#demoBadge').classList.toggle('hide', S.mode !== 'demo');
-  S.unsub = store.watch(gid, ps => { S.places = ps; onData(); }, ds => { S.dishes = ds; onData(); }, fs => { S.photos = fs; onData(); });
+  S.unsub = store.watch(gid, ps => { S.places = ps; onData(); }, ds => { S.dishes = ds; onData(); }, fs => { S.photos = fs; onData(); }, pl => { S.plans = pl; onData(); });
 }
 function onData() {
   S.byPlace = {}; S.photosByPlace = {};
   for (const f of [...S.photos].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))) (S.photosByPlace[f.placeId] ||= []).push(f);
   for (const d of [...S.dishes].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))) (S.byPlace[d.placeId] ||= []).push(d);
   fillFilterOptions(); render();
+  if (S.sheetMode === 'plan') {
+    const sc = $('#sheet .panel').scrollTop;
+    if (S.plans.some(x => x.id === S.openPlan)) { openPlan(S.openPlan); $('#sheet .panel').scrollTop = sc; } else closeSheet();
+  }
   if (S.sheetMode === 'place') {
     const sc = $('#sheet .panel').scrollTop;
     if (S.places.some(p => p.id === S.openPid)) { openPlace(S.openPid); $('#sheet .panel').scrollTop = sc; } else closeSheet();
@@ -570,10 +618,13 @@ function filteredPlaces() {
 
 /* ============ render ============ */
 function render() {
+  $('#filters').classList.toggle('hide', S.view === 'plan');
+  $('#fab').setAttribute('aria-label', S.view === 'plan' ? 'สร้างแผนใหม่' : 'เพิ่มร้าน');
   $('#selrow').classList.toggle('hide', S.view === 'dishes');
   $('#sortSel').classList.toggle('hide', S.view !== 'places');
   if (S.view === 'places') renderPlaces();
   else if (S.view === 'dishes') renderDishes();
+  else if (S.view === 'plan') renderPlans();
   else renderMap();
 }
 function placeCard(p) {
@@ -635,6 +686,7 @@ function openSheet(html, mount) {
   if (mount) mount($('#sheetBody'));
 }
 function closeSheet() {
+  S.backPlan = null;
   $('#sheet').classList.remove('open'); document.body.classList.remove('noscroll');
   S.sheetMode = null; S.openPid = null; if (formMap) { formMap.remove(); formMap = null; }
 }
@@ -667,6 +719,7 @@ function openPlace(pid) {
   const ds = S.byPlace[pid] || [], phs = S.photosByPlace[pid] || [], r = ratingInfo(p), mine = (p.ratings || {})[S.user.uid] || 0, cover = coverOf(pid);
   const g = group(), raters = Object.entries(p.ratings || {}).filter(([, v]) => v > 0).map(([u, v]) => `${esc(g?.memberNames?.[u] || '?')} ${v}★`).join(', ');
   openSheet(`
+    ${S.backPlan ? `<button class="btn sm" data-act="backplan" style="margin-bottom:6px">← กลับไปแผนกิน</button>` : ''}
     <div class="hero" ${cover ? `style="background-image:url('${cover}')" data-img="1"` : ''}>${cover ? '' : '🍽️'}</div>
     <h2>${esc(p.name)}</h2>
     <div class="meta">${p.cuisine ? `<span class="tag" style="--c:${cColor(p.cuisine)}">${esc(p.cuisine)}</span> ` : ''}${esc(p.city || '')}${S.myPos && hasLoc(p) ? ' · ห่าง ' + fmtKm(km(S.myPos, p)) : ''}</div>
@@ -699,6 +752,7 @@ function openPlace(pid) {
     bindStars(body, async (_, v) => { try { await store.rate(S.gid, pid, S.user.uid, v); } catch (e) { toast('ให้ดาวไม่สำเร็จ: ' + e.message); } });
     body.querySelectorAll('[data-img]').forEach(el => el.onclick = () => viewImg(el.tagName === 'IMG' ? el.src : cover));
     body.querySelector('[data-act=edit]').onclick = () => placeForm(p);
+    if (body.querySelector('[data-act=backplan]')) body.querySelector('[data-act=backplan]').onclick = () => openPlan(S.backPlan);
     body.querySelector('[data-act=adddish]').onclick = () => dishForm(p);
     body.querySelector('[data-act=share]').onclick = () => sharePlace(p);
     body.querySelector('[data-act=del]').onclick = async () => {
@@ -930,6 +984,170 @@ function dishForm(p, d) {
   });
 }
 
+/* ============ แผนกิน (Meal Planning) ============ */
+const MEALS = [['morning', 'เช้า', '🌅'], ['lunch', 'กลางวัน', '☀️'], ['evening', 'เย็น', '🌙'], ['late', 'ดึก', '🌃']];
+const mealLabel = m => (MEALS.find(x => x[0] === m) || [m, m, '🍽️']);
+const parseD = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const isoD = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const fmtDay = s => parseD(s).toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short' });
+const fmtRange = pl => pl.start === pl.end ? fmtDay(pl.start) : `${fmtDay(pl.start)} – ${fmtDay(pl.end)}`;
+function planDays(pl) { const out = []; if (!pl.start || !pl.end) return out;
+  for (let d = parseD(pl.start); d <= parseD(pl.end) && out.length < 31; d.setDate(d.getDate() + 1)) out.push(isoD(d)); return out; }
+const slotKey = (day, meal) => 'k' + day.replace(/-/g, '') + meal;
+function planSlots(pl) { const out = [];
+  for (const day of planDays(pl)) for (const m of (pl.meals || ['morning', 'lunch', 'evening'])) { const k = slotKey(day, m); out.push({ k, day, meal: m, ...(pl.slots?.[k] || {}) }); }
+  return out; }
+const optText = o => { const pl = o.placeId && S.places.find(x => x.id === o.placeId); return pl ? pl.name : (o.text || '??'); };
+function planProgress(pl) { const sl = planSlots(pl).filter(x => !x.skip); return { done: sl.filter(x => x.chosen && x.options?.[x.chosen]).length, total: sl.length }; }
+
+function renderPlans() {
+  const list = [...S.plans].sort((a, b) => (a.start || '').localeCompare(b.start || ''));
+  $('#vPlan').innerHTML = list.length ? list.map(pl => { const pr = planProgress(pl), side = Object.keys(pl.side || {}).length;
+    return `<article class="plancard" data-plan="${esc(pl.id)}"><h3>🗓️ ${esc(pl.name)}</h3>
+      <div class="meta">${pl.start ? fmtRange(pl) : ''} · เลือกแล้ว ${pr.done}/${pr.total} มื้อ${side ? ` · แวะทาง ${side}` : ''}</div>
+      <div class="bar"><i style="width:${pr.total ? Math.round(pr.done / pr.total * 100) : 0}%"></i></div></article>`; }).join('')
+    : `<div class="empty"><div class="big">🗓️</div>ยังไม่มีแผนกิน<br>กด <b>+</b> เพื่อวางแผนมื้ออาหารสำหรับทริปกับเพื่อน</div>`;
+  $('#vPlan').querySelectorAll('[data-plan]').forEach(el => el.onclick = () => openPlan(el.dataset.plan));
+}
+
+function planForm(pl) {
+  const isNew = !pl; const today = isoD(new Date());
+  pl = pl || { name: '', start: today, end: today, meals: ['morning', 'lunch', 'evening'] };
+  S.sheetMode = 'form';
+  openSheet(`
+    <h2>${isNew ? 'สร้างแผนกิน' : 'แก้ไขแผน'}</h2>
+    <label>ชื่อแผน / ทริป *<input id="pName" value="${esc(pl.name)}" placeholder="เช่น ทริป Montreal ปีใหม่" maxlength="60"></label>
+    <div class="row2" style="gap:10px"><label style="flex:1">เริ่ม<input id="pStart" type="date" value="${pl.start}"></label><label style="flex:1">ถึง<input id="pEnd" type="date" value="${pl.end}"></label></div>
+    <div class="lbl">มื้อที่วางแผน</div>
+    <div class="mealchk">${MEALS.map(([k, t, e]) => `<button type="button" class="chip ${(pl.meals || []).includes(k) ? 'on' : ''}" data-m="${k}">${e} ${t}</button>`).join('')}</div>
+    <p class="by" style="margin-top:8px">มื้อที่ไม่กิน (เช่น เย็นวันแรกเท่านั้น) กด "ข้าม" ในแผนได้ทีหลัง</p>
+    <button class="btn primary block" id="pSave">${isNew ? 'สร้างแผน' : 'บันทึก'}</button>
+    ${isNew ? '' : '<button class="btn ghost block" id="pBack">← กลับ</button>'}`,
+  body => {
+    body.querySelector('.mealchk').onclick = e => { const b = e.target.closest('.chip'); if (b) b.classList.toggle('on'); };
+    if ($('#pBack')) $('#pBack').onclick = () => openPlan(pl.id);
+    $('#pSave').onclick = async () => {
+      const name = $('#pName').value.trim(); if (!name) return toast('ตั้งชื่อแผนก่อน');
+      let start = $('#pStart').value, end = $('#pEnd').value; if (!start) return toast('เลือกวันเริ่ม');
+      if (!end || end < start) end = start;
+      if (planDays({ start, end }).length > 30) return toast('วางแผนได้ไม่เกิน 30 วัน');
+      const meals = MEALS.map(m => m[0]).filter(k => body.querySelector(`[data-m=${k}]`).classList.contains('on'));
+      if (!meals.length) return toast('เลือกอย่างน้อย 1 มื้อ');
+      const data = { name, start, end, meals };
+      if (isNew) Object.assign(data, { slots: {}, side: {}, createdBy: S.user.uid, createdByName: S.nick, createdAt: Date.now() }); else data.id = pl.id;
+      try { const id = await store.savePlan(S.gid, data); toast(isNew ? 'สร้างแผนแล้ว' : 'บันทึกแล้ว'); openPlan(id); }
+      catch (e) { toast('บันทึกไม่สำเร็จ: ' + e.message); }
+    };
+    if (isNew) setTimeout(() => $('#pName').focus(), 250);
+  });
+}
+
+function openPlan(id) {
+  const pl = S.plans.find(x => x.id === id); if (!pl) return;
+  S.sheetMode = 'plan'; S.openPlan = id;
+  const slots = planSlots(pl), pr = planProgress(pl), g = group(), uid = S.user.uid;
+  const byDay = {}; for (const sl of slots) (byDay[sl.day] ||= []).push(sl);
+  const optRow = (sl, [oid, o]) => { const votes = Object.keys(o.votes || {}), mine = !!o.votes?.[uid], place = o.placeId && S.places.find(x => x.id === o.placeId);
+    const who = votes.map(u => g?.memberNames?.[u] || '?').join(', ');
+    return `<div class="opt ${sl.chosen === oid ? 'chosen' : ''}">
+      <div class="ot">${place ? `<span class="lk" data-goplace="${esc(place.id)}">🍽️ ${esc(place.name)}</span>` : esc(o.text || '??')}
+        <small>${place ? [place.cuisine, place.city, place.pricePerHead ? '~' + money(place.pricePerHead, place.currency) + '/หัว' : ''].filter(Boolean).map(esc).join(' · ') + ' · ' : ''}เสนอโดย ${esc(o.byName || '?')}${who ? ' · 👍 ' + esc(who) : ''}</small></div>
+      <button class="ib ${mine ? 'on' : ''}" data-vote="${sl.k}|${oid}">👍 ${votes.length || ''}</button>
+      <button class="ib ${sl.chosen === oid ? 'on' : ''}" data-choose="${sl.k}|${oid}">✓</button>
+      <button class="ib" data-delopt="${sl.k}|${oid}">✕</button></div>`; };
+  const sides = Object.entries(pl.side || {}).sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
+  openSheet(`
+    <h2>🗓️ ${esc(pl.name)}</h2>
+    <div class="meta">${fmtRange(pl)} · เลือกแล้ว ${pr.done}/${pr.total} มื้อ</div>
+    <div class="bar"><i style="width:${pr.total ? Math.round(pr.done / pr.total * 100) : 0}%"></i></div>
+    <div class="btnrow"><button class="btn primary" data-act="share">📤 แชร์แผน</button><button class="btn" data-act="edit">✏️ แก้ไข</button></div>
+    ${Object.entries(byDay).map(([day, list]) => `<div class="day"><h4>${fmtDay(day)}</h4>${list.map(sl => {
+      const [, ml, em] = mealLabel(sl.meal), opts = Object.entries(sl.options || {}).sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
+      const ch = sl.chosen && sl.options?.[sl.chosen];
+      if (sl.skip) return `<div class="slot skip"><div class="sh"><span class="ml">${em} ${ml}</span><span class="ch q">ข้ามมื้อนี้</span><button class="ib" data-skip="${sl.k}|0">เปิดมื้อนี้</button></div></div>`;
+      return `<div class="slot"><div class="sh"><span class="ml">${em} ${ml}</span>
+        <span class="ch ${ch ? '' : 'q'}">${ch ? '✓ ' + esc(optText(ch)) : (opts.length ? `?? (${opts.length} ตัวเลือก)` : '??')}</span>
+        <span class="tools"><button class="ib" data-addopt="${sl.k}">＋</button><button class="ib" data-skip="${sl.k}|1">ข้าม</button></span></div>
+        ${opts.length ? `<div class="opts">${opts.map(o => optRow(sl, o)).join('')}</div>` : ''}</div>`; }).join('')}</div>`).join('')}
+    <h3 class="sec">🛣️ แวะระหว่างทาง <button class="btn sm" data-act="addside">＋ เพิ่ม</button></h3>
+    ${sides.length ? sides.map(([sid, x]) => { const place = x.placeId && S.places.find(p => p.id === x.placeId);
+      return `<div class="side ${x.done ? 'done' : ''}"><input type="checkbox" data-sidedone="${sid}" ${x.done ? 'checked' : ''}>
+        <span class="st">${place ? `<span class="lk" data-goplace="${esc(place.id)}" style="color:var(--acc);font-weight:600">🍽️ ${esc(place.name)}</span>` : esc(x.text)}
+        <small class="muted" style="font-size:11.5px"> · ${esc(x.byName || '')}</small></span>
+        <button class="ib" data-delside="${sid}">✕</button></div>`; }).join('') : '<p class="muted">ของกินระหว่างทาง เช่น หมูทอด, หมี่เกี๊ยว</p>'}
+    <button class="btn danger ghost block" data-act="del">ลบแผนนี้</button>`,
+  body => {
+    const up = async u => { try { await store.planUpdate(S.gid, id, u); } catch (e) { toast('บันทึกไม่สำเร็จ: ' + e.message); } };
+    const split = v => v.split('|');
+    body.querySelector('[data-act=share]').onclick = () => sharePlan(pl);
+    body.querySelector('[data-act=edit]').onclick = () => planForm(pl);
+    body.querySelector('[data-act=addside]').onclick = () => optionPicker(pl, null);
+    body.querySelector('[data-act=del]').onclick = async () => { if (!confirm(`ลบแผน "${pl.name}"?`)) return;
+      try { await store.deletePlan(S.gid, id); closeSheet(); toast('ลบแล้ว'); } catch (e) { toast(e.message); } };
+    body.querySelectorAll('[data-addopt]').forEach(b => b.onclick = () => optionPicker(pl, b.dataset.addopt));
+    body.querySelectorAll('[data-skip]').forEach(b => b.onclick = () => { const [k, v] = split(b.dataset.skip); up({ [`slots.${k}.skip`]: v === '1' }); });
+    body.querySelectorAll('[data-vote]').forEach(b => b.onclick = () => { const [k, o] = split(b.dataset.vote);
+      up({ [`slots.${k}.options.${o}.votes.${uid}`]: pl.slots?.[k]?.options?.[o]?.votes?.[uid] ? DEL : true }); });
+    body.querySelectorAll('[data-choose]').forEach(b => b.onclick = () => { const [k, o] = split(b.dataset.choose);
+      up({ [`slots.${k}.chosen`]: pl.slots?.[k]?.chosen === o ? null : o }); });
+    body.querySelectorAll('[data-delopt]').forEach(b => b.onclick = () => { const [k, o] = split(b.dataset.delopt);
+      if (!confirm('ลบตัวเลือกนี้?')) return;
+      const u = { [`slots.${k}.options.${o}`]: DEL }; if (pl.slots?.[k]?.chosen === o) u[`slots.${k}.chosen`] = null; up(u); });
+    body.querySelectorAll('[data-sidedone]').forEach(c => c.onchange = () => up({ [`side.${c.dataset.sidedone}.done`]: c.checked }));
+    body.querySelectorAll('[data-delside]').forEach(b => b.onclick = () => up({ [`side.${b.dataset.delside}`]: DEL }));
+    body.querySelectorAll('[data-goplace]').forEach(el => el.onclick = () => { S.backPlan = id; openPlace(el.dataset.goplace); });
+  });
+}
+
+// เพิ่มตัวเลือกให้มื้อ (slotKey) หรือเพิ่มรายการแวะทาง (slotKey = null)
+function optionPicker(pl, k) {
+  S.sheetMode = 'form';
+  const sl = k && planSlots(pl).find(x => x.k === k);
+  const title = sl ? `${mealLabel(sl.meal)[2]} ${mealLabel(sl.meal)[1]} · ${fmtDay(sl.day)}` : '🛣️ แวะระหว่างทาง';
+  const list = q => S.places.filter(p => !q || [p.name, p.cuisine, p.city, ...(S.byPlace[p.id] || []).map(d => d.name)].join(' ').toLowerCase().includes(q.toLowerCase()))
+    .sort((a, b) => ratingInfo(b).avg - ratingInfo(a).avg).slice(0, 40)
+    .map(p => `<button type="button" data-pid="${esc(p.id)}"><b>${esc(p.name)}</b><small>${[p.cuisine, p.city, ratingInfo(p).n ? '★ ' + ratingInfo(p).avg.toFixed(1) : '', p.pricePerHead ? '~' + money(p.pricePerHead, p.currency) + '/หัว' : ''].filter(Boolean).map(esc).join(' · ')}</small></button>`).join('')
+    || '<small class="muted">ไม่มีร้านที่ตรงกับคำค้น — พิมพ์เป็นไอเดียด้านบนได้เลย</small>';
+  openSheet(`
+    <h2>เพิ่มตัวเลือก</h2><p class="muted" style="margin:0">${esc(pl.name)} · ${title}</p>
+    <label>พิมพ์ไอเดีย หรือค้นร้านในกลุ่ม<input id="oTxt" placeholder="${sl ? 'เช่น อาหารจีน, ติ่มซำ, ร้านไหนก็ได้ใกล้โรงแรม' : 'เช่น หมูทอด, หมี่เกี๊ยว'}" autocomplete="off"></label>
+    <button class="btn primary block" id="oAddTxt" style="margin-top:10px">＋ เพิ่มเป็นไอเดีย</button>
+    <div class="lbl" style="margin-top:16px">หรือเลือกจากร้านในกลุ่ม</div>
+    <div class="pick" id="oList">${list('')}</div>
+    <button class="btn ghost block" id="oBack">← กลับ</button>`,
+  () => {
+    const add = async (data) => {
+      const oid = 'o' + rid(8), base = { ...data, by: S.user.uid, byName: S.nick, at: Date.now() };
+      try {
+        if (sl) await store.planUpdate(S.gid, pl.id, { [`slots.${k}.options.${oid}`]: { ...base, votes: { [S.user.uid]: true } } });
+        else await store.planUpdate(S.gid, pl.id, { [`side.${oid}`]: { ...base, done: false } });
+        toast('เพิ่มแล้ว'); openPlan(pl.id);
+      } catch (e) { toast('บันทึกไม่สำเร็จ: ' + e.message); }
+    };
+    $('#oTxt').addEventListener('input', e => { $('#oList').innerHTML = list(e.target.value.trim()); bindList(); });
+    const bindList = () => $('#oList').querySelectorAll('[data-pid]').forEach(b => b.onclick = () => add({ placeId: b.dataset.pid }));
+    bindList();
+    $('#oAddTxt').onclick = () => { const t = $('#oTxt').value.trim(); if (!t) return toast('พิมพ์ไอเดียก่อน หรือเลือกร้านด้านล่าง'); add({ text: t }); };
+    $('#oBack').onclick = () => openPlan(pl.id);
+    setTimeout(() => $('#oTxt').focus(), 250);
+  });
+}
+
+async function sharePlan(pl) {
+  const lines = [`🗓️ ${pl.name} (${fmtRange(pl)})`]; let cur = '';
+  for (const sl of planSlots(pl)) {
+    if (sl.day !== cur) { cur = sl.day; lines.push('', fmtDay(sl.day)); }
+    const [, ml] = mealLabel(sl.meal); const opts = Object.values(sl.options || {});
+    const ch = sl.chosen && sl.options?.[sl.chosen];
+    lines.push(`  ${ml} — ${sl.skip ? '(ข้าม)' : ch ? optText(ch) : opts.length ? '?? (ตัวเลือก: ' + opts.map(optText).join(', ') + ')' : '??'}`);
+  }
+  const sides = Object.values(pl.side || {}).map(x => (x.done ? '✓ ' : '') + optText(x));
+  if (sides.length) lines.push('', '🛣️ แวะระหว่างทาง: ' + sides.join(', '));
+  lines.push('', location.href.split('#')[0]);
+  const text = lines.join('\n');
+  try { if (navigator.share) await navigator.share({ title: pl.name, text }); else { await navigator.clipboard.writeText(text); toast('คัดลอกแล้ว วางในแชทได้เลย'); } } catch (e) {}
+}
+
 /* ----- จัดการกลุ่ม ----- */
 function groupSheet() {
   S.sheetMode = 'group'; const g = group();
@@ -960,7 +1178,7 @@ function groupSheet() {
 $('#sheetX').onclick = closeSheet;
 $('#sheet .dim').onclick = closeSheet;
 $('#viewer').onclick = () => $('#viewer').classList.remove('on');
-$('#fab').onclick = () => placeForm(null);
+$('#fab').onclick = () => S.view === 'plan' ? planForm(null) : placeForm(null);
 $('#grpBtn').onclick = groupSheet;
 $('#q').addEventListener('input', e => { S.q = e.target.value; S.mapFitted = false; render(); });
 $('#fCuisineSel').onchange = e => { S.fCuisine = e.target.value; S.mapFitted = false; render(); };
@@ -970,7 +1188,7 @@ $('#meBtn').onclick = async () => { try { const p = await getPos(); renderMap();
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   S.view = b.dataset.v; document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
-  $({ places: '#vPlaces', dishes: '#vDishes', map: '#vMap' }[S.view]).classList.add('on'); render();
+  $({ places: '#vPlaces', dishes: '#vDishes', map: '#vMap', plan: '#vPlan' }[S.view]).classList.add('on'); render();
 });
 document.addEventListener('click', e => {
   const o = e.target.closest('[data-open]'); if (o) { e.preventDefault(); openPlace(o.dataset.open); return; }
