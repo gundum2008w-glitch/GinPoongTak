@@ -220,6 +220,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rid = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
 const inviteCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('');
+const normName = n => String(n || '').trim().toLowerCase().replace(/\s+/g, ' ').replace(/\//g, '_').slice(0, 200);
 const money = (v, cur) => (v === '' || v == null || isNaN(v)) ? '' : (CUR[cur] || '') + Number(v).toLocaleString('th-TH', {maximumFractionDigits: 2});
 const ratingInfo = p => { const v = Object.values(p.ratings || {}).filter(x => x > 0); return { n: v.length, avg: v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0 }; };
 const km = (a, b) => { const R = 6371, t = x => x * Math.PI / 180, dLa = t(b.lat - a.lat), dLo = t(b.lng - a.lng);
@@ -253,6 +254,8 @@ class LocalStore {
     this.persist(); return g;
   }
   async setNick(gid, uid, nick) { const g = this.d.groups[gid]; if (g) { g.memberNames[uid] = nick; this.persist(); } }
+  async nameTaken(name) { return Object.values(this.d.groups).some(g => normName(g.name) === normName(name)); }
+  async claimName() {}
   watch(gid, onP, onD, onPh) { const f = () => { onP(Object.values(this.d.places[gid] || {}).map(x => ({...x}))); onD(Object.values(this.d.dishes[gid] || {}));
       onPh(Object.values((this.d.photos || {})[gid] || {})); };
     this.ls.add(f); f(); return () => this.ls.delete(f); }
@@ -293,6 +296,7 @@ class FirebaseStore {
     const g = { name, code, members:[uid], memberNames:{[uid]:nick}, createdBy: uid, createdAt: Date.now() };
     await setDoc(this.ref('groups', id), g);
     await setDoc(this.ref('invites', code), { gid: id, createdBy: uid });
+    await this.claimName(name, id);
     return { id, ...g };
   }
   async joinGroup(code, uid, nick) {
@@ -305,6 +309,10 @@ class FirebaseStore {
     return { id: gid, ...g.data() };
   }
   async setNick(gid, uid, nick) { await this.F.updateDoc(this.ref('groups', gid), { ['memberNames.' + uid]: nick }); }
+  // ชื่อกลุ่มไม่ซ้ำทั้งระบบ: groupNames/{ชื่อแบบตัวเล็ก} → { gid }
+  async nameTaken(name) { try { return (await this.F.getDoc(this.ref('groupNames', normName(name)))).exists(); } catch (e) { return false; } }
+  async claimName(name, gid) { try { const r = this.ref('groupNames', normName(name));
+    if (!(await this.F.getDoc(r)).exists()) await this.F.setDoc(r, { gid, name }); } catch (e) {} }
   watch(gid, onP, onD, onPh) {
     const { onSnapshot } = this.F, err = e => toast('โหลดข้อมูลไม่ได้: ' + (e.code || e.message));
     const c = onSnapshot(this.col('groups', gid, 'photos'), s => onPh(s.docs.map(d => ({ id: d.id, ...d.data() }))), err);
@@ -489,15 +497,21 @@ function renderOnboard() {
     <label>ชื่อเล่นของคุณ<input id="oNick" value="${esc(S.nick)}" placeholder="เช่น Tony" maxlength="30"></label>
     <label>สร้างกลุ่มใหม่<input id="oGroup" placeholder="เช่น แก๊งกินเที่ยว" maxlength="40"></label>
     <button class="btn primary block" id="oCreate">สร้างกลุ่ม</button>
-    <p class="or">— หรือ —</p>
+    <div class="hint" id="oDup" style="margin-top:8px;font-size:14px"></div>
+    <p class="or">— หรือ (ถ้าเพื่อนสร้างกลุ่มไว้แล้ว) —</p>
     <label>เข้าร่วมด้วยโค้ดเชิญจากเพื่อน<input id="oCode" placeholder="ABC123" maxlength="6" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:3px"></label>
     <button class="btn block" id="oJoin">เข้าร่วมกลุ่ม</button>
     ${S.groups.length ? '<button class="btn ghost block" id="oBack">← กลับไปกลุ่มเดิม</button>' : ''}`;
   const nickOk = () => { const n = $('#oNick').value.trim(); if (!n) { toast('ใส่ชื่อเล่นก่อนนะ'); return null; } S.nick = n; localStorage.setItem('aroi_nick', n); return n; };
   $('#oCreate').onclick = async () => {
     const n = nickOk(); if (!n) return; const gname = $('#oGroup').value.trim(); if (!gname) return toast('ตั้งชื่อกลุ่มก่อน');
-    try { const g = await store.createGroup(gname, S.user.uid, n); S.groups.push(g); enter(g.id); toast('สร้างกลุ่มแล้ว โค้ดเชิญ: ' + g.code); }
-    catch (e) { toast('สร้างไม่สำเร็จ: ' + e.message); }
+    const btn = $('#oCreate'); btn.disabled = true;
+    try { if (await store.nameTaken(gname)) {
+        btn.disabled = false;
+        $('#oDup').innerHTML = `⚠️ มีกลุ่มชื่อ <b>"${esc(gname)}"</b> อยู่แล้ว — ถ้าเป็นกลุ่มของเพื่อน ให้ขอ<b>โค้ดเชิญ</b>แล้วใส่ช่องด้านล่าง หรือตั้งชื่ออื่น`;
+        $('#oCode').focus(); return; }
+      const g = await store.createGroup(gname, S.user.uid, n); S.groups.push(g); enter(g.id); toast('สร้างกลุ่มแล้ว โค้ดเชิญ: ' + g.code); }
+    catch (e) { toast('สร้างไม่สำเร็จ: ' + e.message); btn.disabled = false; }
   };
   $('#oJoin').onclick = async () => {
     const n = nickOk(); if (!n) return; const code = $('#oCode').value.trim().toUpperCase(); if (code.length < 6) return toast('โค้ดมี 6 ตัวอักษร');
@@ -514,6 +528,7 @@ function selectGroup(gid) {
   closeSheet(); S.gid = gid; localStorage.setItem('aroi_gid', gid);
   if (S.unsub) S.unsub(); S.places = []; S.dishes = []; S.photos = []; S.mapFitted = false; S.fCity = ''; S.fCuisine = '';
   $('#grpName').textContent = group()?.name || '—';
+  if (group()) store.claimName(group().name, gid);
   $('#demoBadge').classList.toggle('hide', S.mode !== 'demo');
   S.unsub = store.watch(gid, ps => { S.places = ps; onData(); }, ds => { S.dishes = ds; onData(); }, fs => { S.photos = fs; onData(); });
 }
