@@ -396,7 +396,7 @@ function parseShared(text) {
   else if ((m = u.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/))) { out.lat = +m[1]; out.lng = +m[2]; }
   else if ((m = u.match(/[?&](?:q|query|ll|destination|center|daddr)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/))) { out.lat = +m[1]; out.lng = +m[2]; }
   if (!out.name && (m = u.match(/\/place\/([^/@?]+)/))) out.name = m[1].replace(/\+/g, ' ').trim();
-  if (!out.name && (m = u.match(/[?&]q=([^&]+)/)) && !/^-?\d+\.\d+,/.test(m[1])) out.name = m[1].replace(/\+/g, ' ').trim();
+  if (!out.name && (m = u.match(/[?&]q=([^&]+)/)) && !/^-?\d+\.\d+,/.test(m[1]) && !/^[A-Za-z0-9_-]{16,}$/.test(m[1])) out.name = m[1].replace(/\+/g, ' ').trim();
   if (out.lat == null && /goo\.gl|maps\.app/.test(u)) out.short = true;
   return out;
 }
@@ -750,7 +750,7 @@ function placeForm(p) {
           const j = await resp.json();
           if (j.error) throw new Error(j.error);
           const full = j.url ? parseShared(j.url) : {};
-          r = { ...full, lat: j.lat ?? full.lat, lng: j.lng ?? full.lng, name: r.name || j.name || full.name, address: r.address, url: r.url, short: j.lat == null && full.lat == null };
+          r = { ...full, lat: j.lat ?? full.lat, lng: j.lng ?? full.lng, name: r.name || (j.name && !/^[A-Za-z0-9_-]{16,}$/.test(j.name) ? j.name : '') || full.name, address: r.address, url: r.url, short: j.lat == null && full.lat == null };
         } catch (e) { hint.textContent = '⚠️ อ่านลิงก์ไม่สำเร็จ (' + (e.name === 'AbortError' ? 'timeout' : e.message) + ')'; }
       }
       if (r.url) urlIn.value = r.url;
