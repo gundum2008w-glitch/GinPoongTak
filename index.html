@@ -112,6 +112,20 @@ h3.sec{display:flex;justify-content:space-between;align-items:center;margin:18px
 .dish .dn{flex:1;min-width:0}
 .dish .dn b{display:block}
 .dish .dn small{color:var(--muted)}
+.seg{display:flex;background:#f1e6db;border-radius:12px;padding:3px;margin:0 0 12px}
+.seg button{flex:1;border:0;background:none;border-radius:10px;padding:9px 6px;font-weight:700;font-size:15px;color:var(--muted)}
+.seg button.on{background:#fff;color:var(--acc);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.item{display:flex;gap:8px;align-items:flex-start;background:#fff;border-radius:12px;padding:9px 11px;margin-bottom:6px}
+.item .it{flex:1;min-width:0}.item .it small{display:block;color:var(--muted);font-size:12px}
+.item .amt{font-weight:700;white-space:nowrap}
+.ptable{background:#fff;border-radius:12px;padding:4px 10px}
+.prow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.prow:last-child{border-bottom:0}
+.prow .pn{flex:1;font-weight:600}.prow .pn small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.pos{color:#2b8a3e;font-weight:700}.neg{color:var(--danger);font-weight:700}
+.xfer{display:flex;align-items:center;gap:8px;background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:6px;font-size:15px}
+.xfer.done{opacity:.55}.xfer.done .xt{text-decoration:line-through}
+.xfer .xt{flex:1}
 .plancard{background:#fff;border-radius:var(--r);padding:14px;margin-bottom:10px;box-shadow:0 1px 3px rgba(80,40,0,.06);cursor:pointer}
 .plancard h3{margin:0 0 4px;font-size:17px}
 .bar{height:6px;border-radius:9px;background:var(--acc2);margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
@@ -240,7 +254,7 @@ legend{font-weight:700;padding:0 6px}
 <script type="module">
 /* ============ เวอร์ชัน ============ */
 // เปลี่ยนเลขนี้ทุกครั้งที่อัปโหลด index.html ใหม่ — แอปของทุกคนจะเห็นแจ้งเตือนและอัปเดตเอง
-const APP_VERSION = '1.3.1';
+const APP_VERSION = '1.4.0';
 const APP_DATE = '18 ธ.ค. 2026';
 
 /* ============ ตั้งค่า Firebase (ว่าง = โหมดทดลอง) ============ */
@@ -320,7 +334,7 @@ class LocalStore {
   async setNick(gid, uid, nick) { const g = this.d.groups[gid]; if (g) { g.memberNames[uid] = nick; this.persist(); } }
   async nameTaken(name) { return Object.values(this.d.groups).some(g => normName(g.name) === normName(name)); }
   async claimName() {}
-  watch(gid, onP, onD, onPh, onPl, onLv) { const f = () => { onLv(Object.values((this.d.live || {})[gid] || {})); onP(Object.values(this.d.places[gid] || {}).map(x => ({...x}))); onD(Object.values(this.d.dishes[gid] || {}));
+  watch(gid, onP, onD, onPh, onPl, onLv, onBl) { const f = () => { onBl(Object.values((this.d.bills || {})[gid] || {}).map(x => JSON.parse(JSON.stringify(x)))); onLv(Object.values((this.d.live || {})[gid] || {})); onP(Object.values(this.d.places[gid] || {}).map(x => ({...x}))); onD(Object.values(this.d.dishes[gid] || {}));
       onPh(Object.values((this.d.photos || {})[gid] || {})); onPl(Object.values((this.d.plans || {})[gid] || {}).map(x => JSON.parse(JSON.stringify(x)))); };
     this.ls.add(f); f(); return () => this.ls.delete(f); }
   async savePlace(gid, p) { const id = p.id || 'p_' + rid(10); this.d.places[gid][id] = { ...(this.d.places[gid][id] || {}), ...p, id }; this.persist(); return id; }
@@ -336,6 +350,15 @@ class LocalStore {
       if (v === DEL) delete o[ks.at(-1)]; else o[ks.at(-1)] = v; }
     this.persist(); }
   async deletePlan(gid, id) { delete this.d.plans[gid][id]; this.persist(); }
+  // ใช้กับ bills (เก็บแบบ map + อัปเดตทีละ path เหมือน plans)
+  async save(gid, coll, data) { const id = data.id || coll[0] + rid(10); const all = ((this.d[coll] ||= {})[gid] ||= {});
+    all[id] = { ...(all[id] || {}), ...data, id }; this.persist(); return id; }
+  async update(gid, coll, id, upd) { const doc = this.d[coll][gid][id];
+    for (const [path, v] of Object.entries(upd)) { const ks = path.split('.'); let o = doc;
+      for (const k of ks.slice(0, -1)) o = (o[k] ||= {});
+      if (v === DEL) delete o[ks.at(-1)]; else o[ks.at(-1)] = v; }
+    this.persist(); }
+  async del(gid, coll, id) { delete this.d[coll][gid][id]; this.persist(); }
   async setLive(gid, uid, data) { (((this.d.live ||= {})[gid] ||= {})[uid] = { ...data, uid }); this.persist(); }
   async clearLive(gid, uid) { if (this.d.live?.[gid]) { delete this.d.live[gid][uid]; this.persist(); } }
   async savePhoto(gid, ph) { const id = 'f_' + rid(10); ((this.d.photos ||= {})[gid] ||= {})[id] = { ...ph, id }; this.persist(); return id; }
@@ -387,14 +410,15 @@ class FirebaseStore {
   async nameTaken(name) { try { return (await this.F.getDoc(this.ref('groupNames', normName(name)))).exists(); } catch (e) { return false; } }
   async claimName(name, gid) { try { const r = this.ref('groupNames', normName(name));
     if (!(await this.F.getDoc(r)).exists()) await this.F.setDoc(r, { gid, name }); } catch (e) {} }
-  watch(gid, onP, onD, onPh, onPl, onLv) {
+  watch(gid, onP, onD, onPh, onPl, onLv, onBl) {
     const { onSnapshot } = this.F, err = e => toast('โหลดข้อมูลไม่ได้: ' + (e.code || e.message));
+    const bl = onSnapshot(this.col('groups', gid, 'bills'), s => onBl(s.docs.map(d => ({ id: d.id, ...d.data() }))), err);
     const lv = onSnapshot(this.col('groups', gid, 'live'), s => onLv(s.docs.map(d => ({ uid: d.id, ...d.data() }))), () => {});
     const e2 = onSnapshot(this.col('groups', gid, 'plans'), s => onPl(s.docs.map(d => ({ id: d.id, ...d.data() }))), err);
     const c = onSnapshot(this.col('groups', gid, 'photos'), s => onPh(s.docs.map(d => ({ id: d.id, ...d.data() }))), err);
     const a = onSnapshot(this.col('groups', gid, 'places'), s => onP(s.docs.map(d => ({ id: d.id, ...d.data() }))), err);
     const b = onSnapshot(this.col('groups', gid, 'dishes'), s => onD(s.docs.map(d => ({ id: d.id, ...d.data() }))), err);
-    return () => { a(); b(); c(); e2(); lv(); };
+    return () => { a(); b(); c(); e2(); lv(); bl(); };
   }
   async savePlace(gid, p) {
     const id = p.id || this.F.doc(this.col('groups', gid, 'places')).id; const { id: _, ...data } = p;
@@ -418,6 +442,12 @@ class FirebaseStore {
     for (const [k, v] of Object.entries(upd)) o[k] = v === DEL ? this.F.deleteField() : v;
     await this.F.updateDoc(this.ref('groups', gid, 'plans', id), o); }
   async deletePlan(gid, id) { await this.F.deleteDoc(this.ref('groups', gid, 'plans', id)); }
+  async save(gid, coll, data) { const id = data.id || this.F.doc(this.col('groups', gid, coll)).id; const { id: _, ...d } = data;
+    await this.F.setDoc(this.ref('groups', gid, coll, id), d, { merge: true }); return id; }
+  async update(gid, coll, id, upd) { const o = {};
+    for (const [k, v] of Object.entries(upd)) o[k] = v === DEL ? this.F.deleteField() : v;
+    await this.F.updateDoc(this.ref('groups', gid, coll, id), o); }
+  async del(gid, coll, id) { await this.F.deleteDoc(this.ref('groups', gid, coll, id)); }
   async setLive(gid, uid, data) { await this.F.setDoc(this.ref('groups', gid, 'live', uid), data); }
   async clearLive(gid, uid) { await this.F.deleteDoc(this.ref('groups', gid, 'live', uid)); }
   async savePhoto(gid, ph) { const r = this.F.doc(this.col('groups', gid, 'photos')); await this.F.setDoc(r, ph); return r.id; }
@@ -430,7 +460,7 @@ const S = {
   mode: FIREBASE_CONFIG.apiKey ? 'cloud' : 'demo',
   user: null, nick: localStorage.getItem('aroi_nick') || '',
   groups: [], gid: localStorage.getItem('aroi_gid'),
-  places: [], dishes: [], photos: [], plans: [], live: [], byPlace: {}, photosByPlace: {},
+  places: [], dishes: [], photos: [], plans: [], live: [], bills: [], planTab: 'plans', byPlace: {}, photosByPlace: {},
   view: 'places', q: '', fCuisine: '', fCity: '', sort: 'new',
   myPos: null, unsub: null, sheetMode: null, openPid: null, mapFitted: false
 };
@@ -611,17 +641,21 @@ function enter(gid) { $('#onboard').classList.remove('on'); $('#app').classList.
 /* ============ group / data ============ */
 function selectGroup(gid) {
   closeSheet(); S.gid = gid; localStorage.setItem('aroi_gid', gid);
-  if (S.unsub) S.unsub(); if (LIVE.watch != null) stopSharing(true); S.places = []; S.dishes = []; S.photos = []; S.plans = []; S.live = []; S.mapFitted = false; S.fCity = ''; S.fCuisine = '';
+  if (S.unsub) S.unsub(); if (LIVE.watch != null) stopSharing(true); S.places = []; S.dishes = []; S.photos = []; S.plans = []; S.live = []; S.bills = []; S.mapFitted = false; S.fCity = ''; S.fCuisine = '';
   $('#grpName').textContent = group()?.name || '—';
   if (group()) store.claimName(group().name, gid);
   $('#demoBadge').classList.toggle('hide', S.mode !== 'demo');
-  S.unsub = store.watch(gid, ps => { S.places = ps; onData(); }, ds => { S.dishes = ds; onData(); }, fs => { S.photos = fs; onData(); }, pl => { S.plans = pl; onData(); }, lv => { S.live = lv; renderLive(); });
+  S.unsub = store.watch(gid, ps => { S.places = ps; onData(); }, ds => { S.dishes = ds; onData(); }, fs => { S.photos = fs; onData(); }, pl => { S.plans = pl; onData(); }, lv => { S.live = lv; renderLive(); }, bl => { S.bills = bl; onData(); });
 }
 function onData() {
   S.byPlace = {}; S.photosByPlace = {};
   for (const f of [...S.photos].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))) (S.photosByPlace[f.placeId] ||= []).push(f);
   for (const d of [...S.dishes].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))) (S.byPlace[d.placeId] ||= []).push(d);
   fillFilterOptions(); render();
+  if (S.sheetMode === 'bill') {
+    const sc = $('#sheet .panel').scrollTop;
+    if (S.bills.some(x => x.id === S.openBill)) { openBill(S.openBill); $('#sheet .panel').scrollTop = sc; } else closeSheet();
+  }
   if (S.sheetMode === 'plan') {
     const sc = $('#sheet .panel').scrollTop;
     if (S.plans.some(x => x.id === S.openPlan)) { openPlan(S.openPlan); $('#sheet .panel').scrollTop = sc; } else closeSheet();
@@ -1145,12 +1179,16 @@ const optText = o => { const pl = o.placeId && S.places.find(x => x.id === o.pla
 function planProgress(pl) { const sl = planSlots(pl).filter(x => !x.skip); return { done: sl.filter(x => x.chosen && x.options?.[x.chosen]).length, total: sl.length }; }
 
 function renderPlans() {
+  const seg = `<div class="seg"><button data-pt="plans" class="${S.planTab === 'plans' ? 'on' : ''}">🗓️ แผนกิน</button><button data-pt="bills" class="${S.planTab === 'bills' ? 'on' : ''}">💸 หารค่าอาหาร</button></div>`;
+  const bindSeg = () => $('#vPlan').querySelectorAll('[data-pt]').forEach(b => b.onclick = () => { S.planTab = b.dataset.pt; renderPlans(); });
+  if (S.planTab === 'bills') { $('#vPlan').innerHTML = seg + billListHtml(); bindSeg(); bindBillList(); return; }
   const list = [...S.plans].sort((a, b) => (a.start || '').localeCompare(b.start || ''));
-  $('#vPlan').innerHTML = list.length ? list.map(pl => { const pr = planProgress(pl), side = Object.keys(pl.side || {}).length;
+  $('#vPlan').innerHTML = seg + (list.length ? list.map(pl => { const pr = planProgress(pl), side = Object.keys(pl.side || {}).length;
     return `<article class="plancard" data-plan="${esc(pl.id)}"><h3>🗓️ ${esc(pl.name)}</h3>
       <div class="meta">${pl.start ? fmtRange(pl) : ''} · เลือกแล้ว ${pr.done}/${pr.total} มื้อ${side ? ` · แวะทาง ${side}` : ''}</div>
       <div class="bar"><i style="width:${pr.total ? Math.round(pr.done / pr.total * 100) : 0}%"></i></div></article>`; }).join('')
-    : `<div class="empty"><div class="big">🗓️</div>ยังไม่มีแผนกิน<br>กด <b>+</b> เพื่อวางแผนมื้ออาหารสำหรับทริปกับเพื่อน</div>`;
+    : `<div class="empty"><div class="big">🗓️</div>ยังไม่มีแผนกิน<br>กด <b>+</b> เพื่อวางแผนมื้ออาหารสำหรับทริปกับเพื่อน</div>`);
+  bindSeg();
   $('#vPlan').querySelectorAll('[data-plan]').forEach(el => el.onclick = () => openPlan(el.dataset.plan));
 }
 
@@ -1213,6 +1251,10 @@ function openPlan(id) {
         <span class="ch ${ch ? '' : 'q'}">${ch ? '✓ ' + esc(optText(ch)) : (opts.length ? `?? (${opts.length} ตัวเลือก)` : '??')}</span>
         <span class="tools"><button class="ib" data-addopt="${sl.k}">＋</button><button class="ib" data-skip="${sl.k}|1">ข้าม</button></span></div>
         ${opts.length ? `<div class="opts">${opts.map(o => optRow(sl, o)).join('')}</div>` : ''}</div>`; }).join('')}</div>`).join('')}
+    <h3 class="sec">💸 บิลของทริปนี้ <button class="btn sm" data-act="addbill">＋ สร้างบิล</button></h3>
+    ${(() => { const bs = S.bills.filter(b => b.planId === id); return bs.length ? bs.map(b => { const c = billCalc(b);
+      return `<div class="side" data-gobill="${esc(b.id)}" style="cursor:pointer"><span class="st"><b>${esc(b.name)}</b> <small class="muted">· ${money(c.total / 100, b.currency)} · ~${money(c.perHead / 100, b.currency)}/หัว</small></span><span>›</span></div>`; }).join('')
+      : '<p class="muted">เช่น ซื้อวัตถุดิบมาทำหมูกระทะกินกันเอง แล้วหารค่าใช้จ่าย</p>'; })()}
     <h3 class="sec">🛣️ แวะระหว่างทาง <button class="btn sm" data-act="addside">＋ เพิ่ม</button></h3>
     ${sides.length ? sides.map(([sid, x]) => { const place = x.placeId && S.places.find(p => p.id === x.placeId);
       return `<div class="side ${x.done ? 'done' : ''}"><input type="checkbox" data-sidedone="${sid}" ${x.done ? 'checked' : ''}>
@@ -1226,6 +1268,8 @@ function openPlan(id) {
     body.querySelector('[data-act=share]').onclick = () => sharePlan(pl);
     body.querySelector('[data-act=edit]').onclick = () => planForm(pl);
     body.querySelector('[data-act=addside]').onclick = () => optionPicker(pl, null);
+    body.querySelector('[data-act=addbill]').onclick = () => billForm(null, pl);
+    body.querySelectorAll('[data-gobill]').forEach(el => el.onclick = () => openBill(el.dataset.gobill));
     body.querySelector('[data-act=del]').onclick = async () => { if (!confirm(`ลบแผน "${pl.name}"?`)) return;
       try { await store.deletePlan(S.gid, id); closeSheet(); toast('ลบแล้ว'); } catch (e) { toast(e.message); } };
     body.querySelectorAll('[data-addopt]').forEach(b => b.onclick = () => optionPicker(pl, b.dataset.addopt));
@@ -1292,6 +1336,193 @@ async function sharePlan(pl) {
   try { if (navigator.share) await navigator.share({ title: pl.name, text }); else { await navigator.clipboard.writeText(text); toast('คัดลอกแล้ว วางในแชทได้เลย'); } } catch (e) {}
 }
 
+/* ============ หารค่าอาหาร (Split bills) ============ */
+// คิดเป็น "สตางค์/เซนต์" (จำนวนเต็ม) ทั้งหมด เพื่อไม่ให้ทศนิยมเพี้ยน
+const cents = v => Math.round(Number(v || 0) * 100);
+const billPeople = b => Object.entries(b.people || {}).sort((x, y) => (x[1].at || 0) - (y[1].at || 0));
+function billCalc(b) {
+  const people = billPeople(b).map(([id]) => id), paid = {}, owe = {};
+  people.forEach(id => { paid[id] = 0; owe[id] = 0; });
+  let total = 0;
+  for (const it of Object.values(b.items || {})) {
+    const amt = Math.round(it.amount || 0); total += amt;
+    if (paid[it.paidBy] != null) paid[it.paidBy] += amt;
+    const among = (it.for && it.for.length ? it.for : people).filter(id => owe[id] != null);
+    if (!among.length) continue;
+    const base = Math.floor(amt / among.length); let rem = amt - base * among.length;
+    among.forEach(id => { owe[id] += base + (rem-- > 0 ? 1 : 0); });   // เศษสตางค์กระจายให้คนแรกๆ ทีละ 1
+  }
+  const bal = {}; people.forEach(id => bal[id] = paid[id] - owe[id]);
+  // จับคู่โอนเงินให้น้อยครั้งที่สุด: คนติดลบมากสุด → คนได้คืนมากสุด
+  const deb = people.filter(id => bal[id] < 0).map(id => [id, -bal[id]]).sort((a, b) => b[1] - a[1]);
+  const cre = people.filter(id => bal[id] > 0).map(id => [id, bal[id]]).sort((a, b) => b[1] - a[1]);
+  const xfers = []; let i = 0, j = 0;
+  while (i < deb.length && j < cre.length) {
+    const amt = Math.min(deb[i][1], cre[j][1]);
+    if (amt > 0) xfers.push({ from: deb[i][0], to: cre[j][0], amt });
+    deb[i][1] -= amt; cre[j][1] -= amt;
+    if (deb[i][1] === 0) i++; if (cre[j][1] === 0) j++;
+  }
+  return { total, perHead: people.length ? Math.round(total / people.length) : 0, paid, owe, bal, xfers, n: people.length };
+}
+const pName = (b, id) => b.people?.[id]?.name || '?';
+const xKey = x => `${x.from}__${x.to}`;
+
+function billListHtml() {
+  const list = [...S.bills].sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
+  if (!list.length) return `<div class="empty"><div class="big">💸</div>ยังไม่มีบิล<br>กด <b>+</b> เพื่อเริ่มหารค่าอาหาร / ค่าวัตถุดิบกับเพื่อน</div>`;
+  return list.map(b => { const c = billCalc(b), done = c.xfers.filter(x => b.settled?.[xKey(x)]).length, pl = b.planId && S.plans.find(x => x.id === b.planId);
+    return `<article class="plancard" data-bill="${esc(b.id)}"><h3>💸 ${esc(b.name)}</h3>
+      <div class="meta">${b.date ? fmtDay(b.date) + ' · ' : ''}${c.n} คน · รวม <b>${money(c.total / 100, b.currency)}</b> · ~${money(c.perHead / 100, b.currency)}/หัว${pl ? ' · 🗓️ ' + esc(pl.name) : ''}</div>
+      <div class="meta">${c.xfers.length ? (done === c.xfers.length ? '✅ เคลียร์ครบแล้ว' : `โอนแล้ว ${done}/${c.xfers.length} รายการ`) : (c.total ? '✅ ไม่ต้องโอนกัน' : 'ยังไม่มีรายการ')}</div></article>`; }).join('');
+}
+function bindBillList() { $('#vPlan').querySelectorAll('[data-bill]').forEach(el => el.onclick = () => openBill(el.dataset.bill)); }
+
+function billForm(b, plan) {
+  const isNew = !b, g = group(); const today = isoD(new Date());
+  // ผู้ร่วมหาร: สมาชิกกลุ่ม (id = uid) + เพื่อนที่ไม่ได้ใช้แอป (id = g...)
+  const people = isNew ? Object.fromEntries(Object.entries(g?.memberNames || {}).map(([u, n], k) => [u, { name: n, uid: u, at: k }]))
+                       : JSON.parse(JSON.stringify(b.people || {}));
+  b = b || { name: plan ? `${plan.name} — ` : '', date: plan?.start || today, currency: localStorage.getItem('aroi_cur') || 'CAD', planId: plan?.id || null };
+  const used = new Set(Object.values(isNew ? {} : b.items || {}).flatMap(it => [it.paidBy, ...(it.for || [])]));
+  S.sheetMode = 'form';
+  const chips = () => Object.entries(people).sort((x, y) => (x[1].at || 0) - (y[1].at || 0)).map(([id, x]) =>
+    `<button type="button" class="chip ${x.off ? '' : 'on'}" data-pp="${esc(id)}">${x.uid ? '👤' : '🙋'} ${esc(x.name)}</button>`).join('');
+  openSheet(`
+    <h2>${isNew ? 'สร้างบิลหารค่าอาหาร' : 'แก้ไขบิล'}</h2>
+    <label>ชื่อบิล *<input id="bName" value="${esc(b.name)}" placeholder="เช่น หมูกระทะคืนวันที่ 25" maxlength="60"></label>
+    <div class="row2" style="gap:10px"><label style="flex:2">วันที่<input id="bDate" type="date" value="${b.date || today}"></label>
+      <label style="flex:1">สกุลเงิน<select id="bCur">${Object.keys(CUR).map(k => `<option ${b.currency === k ? 'selected' : ''}>${k}</option>`).join('')}</select></label></div>
+    <label>ผูกกับแผนกิน (ไม่ใส่ก็ได้)<select id="bPlan"><option value="">— ไม่ผูก —</option>${S.plans.map(x => `<option value="${esc(x.id)}" ${b.planId === x.id ? 'selected' : ''}>🗓️ ${esc(x.name)}</option>`).join('')}</select></label>
+    <div class="lbl">คนที่ร่วมหาร (แตะเพื่อเลือก/ไม่เลือก)</div>
+    <div class="chips" id="bPeople">${chips()}</div>
+    <div class="namebox" style="margin-top:8px"><input id="bGuest" placeholder="เพิ่มชื่อเพื่อนที่ไม่ได้ใช้แอป" maxlength="30"
+      style="display:block;width:100%;border:1px solid var(--line);background:#fff;border-radius:11px;padding:11px 12px;font-size:16px;outline:none">
+      <button type="button" class="go" id="bAddGuest" aria-label="เพิ่ม">＋</button></div>
+    <button class="btn primary block" id="bSave">${isNew ? 'สร้างบิล' : 'บันทึก'}</button>
+    ${isNew ? '' : '<button class="btn ghost block" id="bBack">← กลับ</button>'}`,
+  () => {
+    const redraw = () => { $('#bPeople').innerHTML = chips(); };
+    $('#bPeople').onclick = e => { const c = e.target.closest('[data-pp]'); if (!c) return; const x = people[c.dataset.pp];
+      if (!x.off && used.has(c.dataset.pp)) return toast('คนนี้มีรายการในบิลแล้ว เอาออกไม่ได้');
+      x.off = !x.off; redraw(); };
+    const addGuest = () => { const n = $('#bGuest').value.trim(); if (!n) return;
+      people['g' + rid(8)] = { name: n, at: Date.now() }; $('#bGuest').value = ''; redraw(); };
+    $('#bAddGuest').onclick = addGuest;
+    $('#bGuest').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addGuest(); } });
+    if ($('#bBack')) $('#bBack').onclick = () => openBill(b.id);
+    $('#bSave').onclick = async () => {
+      const name = $('#bName').value.trim(); if (!name) return toast('ตั้งชื่อบิลก่อน');
+      const ppl = Object.fromEntries(Object.entries(people).filter(([, x]) => !x.off).map(([id, x]) => { const { off, ...rest } = x; return [id, rest]; }));
+      if (Object.keys(ppl).length < 2) return toast('ต้องมีคนร่วมหารอย่างน้อย 2 คน');
+      const cur = $('#bCur').value; localStorage.setItem('aroi_cur', cur);
+      const data = { name, date: $('#bDate').value || today, currency: cur, planId: $('#bPlan').value || null, people: ppl };
+      if (isNew) Object.assign(data, { items: {}, settled: {}, createdBy: S.user.uid, createdByName: S.nick, createdAt: Date.now() });
+      try {
+        let id;
+        if (isNew) id = await store.save(S.gid, 'bills', data);
+        else { id = b.id; await store.update(S.gid, 'bills', id, { name: data.name, date: data.date, currency: data.currency, planId: data.planId, people: ppl }); }
+        toast(isNew ? 'สร้างบิลแล้ว' : 'บันทึกแล้ว'); openBill(id);
+      } catch (e) { toast('บันทึกไม่สำเร็จ: ' + e.message); }
+    };
+    if (isNew) setTimeout(() => { const i = $('#bName'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250);
+  });
+}
+
+function openBill(id) {
+  const b = S.bills.find(x => x.id === id); if (!b) return;
+  S.sheetMode = 'bill'; S.openBill = id;
+  const c = billCalc(b), cur = b.currency, M = v => money(v / 100, cur), ppl = billPeople(b);
+  const items = Object.entries(b.items || {}).sort((x, y) => (x[1].at || 0) - (y[1].at || 0));
+  const pl = b.planId && S.plans.find(x => x.id === b.planId);
+  openSheet(`
+    <h2>💸 ${esc(b.name)}</h2>
+    <div class="meta">${b.date ? fmtDay(b.date) : ''}${pl ? ` · <span class="lk" data-goplan="${esc(pl.id)}" style="color:var(--acc);font-weight:600;cursor:pointer">🗓️ ${esc(pl.name)}</span>` : ''}</div>
+    <div class="statrow">
+      <div><b>${M(c.total)}</b><small>รวมทั้งหมด</small></div>
+      <div><b>${M(c.perHead)}</b><small>เฉลี่ยต่อหัว</small></div>
+      <div><b>${c.n}</b><small>คน</small></div>
+    </div>
+    <div class="btnrow"><button class="btn primary" data-act="additem">＋ รายการ</button><button class="btn" data-act="share">📤 แชร์</button><button class="btn" data-act="edit">✏️ แก้ไข</button></div>
+    <h3 class="sec">🧾 รายการที่ซื้อ <span class="muted" style="font-size:13px;font-weight:400">${items.length} รายการ</span></h3>
+    ${items.length ? items.map(([iid, it]) => `<div class="item" data-edititem="${esc(iid)}">
+        <div class="it"><b>${esc(it.desc)}</b><small>จ่ายโดย ${esc(pName(b, it.paidBy))}${it.for && it.for.length && it.for.length < c.n ? ' · หารเฉพาะ ' + it.for.map(x => esc(pName(b, x))).join(', ') : ' · หารทุกคน'}</small></div>
+        <span class="amt">${M(it.amount)}</span></div>`).join('') : '<p class="muted">เพิ่มของที่แต่ละคนซื้อมา พร้อมราคาและคนจ่าย</p>'}
+    ${items.length ? `
+    <h3 class="sec">👥 สรุปรายคน</h3>
+    <div class="ptable">${ppl.map(([pid]) => { const v = c.bal[pid];
+      return `<div class="prow"><span class="pn">${esc(pName(b, pid))}<small>จ่ายไป ${M(c.paid[pid])} · ส่วนของตัวเอง ${M(c.owe[pid])}</small></span>
+        <span class="${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}">${v > 0 ? 'ได้คืน ' + M(v) : v < 0 ? 'ต้องจ่าย ' + M(-v) : 'พอดี ✓'}</span></div>`; }).join('')}</div>
+    <h3 class="sec">🔁 ใครโอนให้ใคร</h3>
+    ${c.xfers.length ? c.xfers.map(x => { const k = xKey(x), done = !!b.settled?.[k];
+      return `<label class="xfer ${done ? 'done' : ''}"><input type="checkbox" data-settle="${esc(k)}" ${done ? 'checked' : ''} style="width:20px;height:20px">
+        <span class="xt"><b>${esc(pName(b, x.from))}</b> → <b>${esc(pName(b, x.to))}</b></span><b>${M(x.amt)}</b></label>`; }).join('')
+      + '<p class="by">ติ๊กเมื่อโอนแล้ว · คำนวณให้โอนน้อยครั้งที่สุด</p>' : '<p class="muted">✅ ทุกคนจ่ายพอดี ไม่ต้องโอนกัน</p>'}` : ''}
+    <button class="btn danger ghost block" data-act="del">ลบบิลนี้</button>`,
+  body => {
+    const up = async u => { try { await store.update(S.gid, 'bills', id, u); } catch (e) { toast('บันทึกไม่สำเร็จ: ' + e.message); } };
+    body.querySelector('[data-act=additem]').onclick = () => itemForm(b, null);
+    body.querySelector('[data-act=edit]').onclick = () => billForm(b);
+    body.querySelector('[data-act=share]').onclick = () => shareBill(b);
+    body.querySelector('[data-act=del]').onclick = async () => { if (!confirm(`ลบบิล "${b.name}"?`)) return;
+      try { await store.del(S.gid, 'bills', id); closeSheet(); toast('ลบแล้ว'); } catch (e) { toast(e.message); } };
+    body.querySelectorAll('[data-edititem]').forEach(el => el.onclick = () => itemForm(b, el.dataset.edititem));
+    body.querySelectorAll('[data-settle]').forEach(cb => cb.onchange = () => up({ [`settled.${cb.dataset.settle}`]: cb.checked ? true : DEL }));
+    if (body.querySelector('[data-goplan]')) body.querySelector('[data-goplan]').onclick = () => openPlan(b.planId);
+  });
+}
+
+function itemForm(b, iid) {
+  const it = iid ? b.items[iid] : null, ppl = billPeople(b);
+  const me = b.people?.[S.user.uid] ? S.user.uid : ppl[0][0];
+  const f = { paidBy: it?.paidBy || me, for: new Set(it?.for && it.for.length ? it.for : ppl.map(([id]) => id)) };
+  S.sheetMode = 'form';
+  const chip = (id, on, attr) => `<button type="button" class="chip ${on ? 'on' : ''}" ${attr}="${esc(id)}">${esc(pName(b, id))}</button>`;
+  openSheet(`
+    <h2>${it ? 'แก้ไขรายการ' : 'เพิ่มรายการ'}</h2><p class="muted" style="margin:0">${esc(b.name)}</p>
+    <label>ซื้ออะไร *<input id="iDesc" value="${esc(it?.desc || '')}" placeholder="เช่น หมูสามชั้น 2 กก., ผักรวม, เบียร์ 1 ลัง" maxlength="80"></label>
+    <label>ราคา (${b.currency}) *<input id="iAmt" type="number" inputmode="decimal" min="0" step="0.01" value="${it ? (it.amount / 100) : ''}"></label>
+    <div class="lbl">ใครจ่าย</div><div class="chips" id="iPaid">${ppl.map(([id]) => chip(id, id === f.paidBy, 'data-paid')).join('')}</div>
+    <div class="lbl">หารกับใคร <span style="font-weight:400">(ค่าเริ่มต้น = ทุกคน · แตะเพื่อเอาออก เช่น เบียร์หารเฉพาะคนดื่ม)</span></div>
+    <div class="chips" id="iFor">${ppl.map(([id]) => chip(id, f.for.has(id), 'data-for')).join('')}</div>
+    <div class="hint" id="iEach"></div>
+    <button class="btn primary block" id="iSave">บันทึก</button>
+    ${it ? '<button class="btn danger ghost block" id="iDel">ลบรายการนี้</button>' : ''}
+    <button class="btn ghost block" id="iBack">← กลับ</button>`,
+  () => {
+    const each = () => { const a = Number($('#iAmt').value || 0); $('#iEach').textContent = a && f.for.size ? `ตกคนละ ~${money(a / f.for.size, b.currency)} (${f.for.size} คน)` : ''; };
+    $('#iAmt').addEventListener('input', each); each();
+    $('#iPaid').onclick = e => { const c = e.target.closest('[data-paid]'); if (!c) return; f.paidBy = c.dataset.paid;
+      $('#iPaid').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x.dataset.paid === f.paidBy)); };
+    $('#iFor').onclick = e => { const c = e.target.closest('[data-for]'); if (!c) return; const id = c.dataset.for;
+      if (f.for.has(id)) { if (f.for.size === 1) return toast('ต้องมีอย่างน้อย 1 คน'); f.for.delete(id); } else f.for.add(id);
+      c.classList.toggle('on', f.for.has(id)); each(); };
+    $('#iBack').onclick = () => openBill(b.id);
+    if ($('#iDel')) $('#iDel').onclick = async () => { if (!confirm('ลบรายการนี้?')) return;
+      try { await store.update(S.gid, 'bills', b.id, { [`items.${iid}`]: DEL }); openBill(b.id); } catch (e) { toast(e.message); } };
+    $('#iSave').onclick = async () => {
+      const desc = $('#iDesc').value.trim(), amt = cents($('#iAmt').value);
+      if (!desc) return toast('ใส่ชื่อของที่ซื้อ'); if (!(amt > 0)) return toast('ใส่ราคา');
+      const all = f.for.size === ppl.length;
+      const data = { desc, amount: amt, paidBy: f.paidBy, for: all ? null : [...f.for], at: it?.at || Date.now(), by: it?.by || S.user.uid, byName: it?.byName || S.nick };
+      try { await store.update(S.gid, 'bills', b.id, { [`items.${iid || 'i' + rid(8)}`]: data }); toast('บันทึกแล้ว'); openBill(b.id); }
+      catch (e) { toast('บันทึกไม่สำเร็จ: ' + e.message); }
+    };
+    setTimeout(() => $('#iDesc').focus(), 250);
+  });
+}
+
+async function shareBill(b) {
+  const c = billCalc(b), M = v => money(v / 100, b.currency);
+  const lines = [`💸 ${b.name}${b.date ? ' (' + fmtDay(b.date) + ')' : ''}`, `รวม ${M(c.total)} · ${c.n} คน · เฉลี่ย ${M(c.perHead)}/หัว`, '', '🧾 รายการ'];
+  for (const it of Object.values(b.items || {}).sort((x, y) => (x.at || 0) - (y.at || 0)))
+    lines.push(`• ${it.desc} ${M(it.amount)} (${pName(b, it.paidBy)} จ่าย${it.for && it.for.length < c.n ? ', หารเฉพาะ ' + it.for.map(x => pName(b, x)).join('/') : ''})`);
+  if (c.xfers.length) { lines.push('', '🔁 โอนเงิน'); for (const x of c.xfers) lines.push(`${b.settled?.[xKey(x)] ? '✅' : '⬜'} ${pName(b, x.from)} → ${pName(b, x.to)} ${M(x.amt)}`); }
+  else if (c.total) lines.push('', '✅ ทุกคนจ่ายพอดี ไม่ต้องโอนกัน');
+  const text = lines.join('\n');
+  try { if (navigator.share) await navigator.share({ title: b.name, text }); else { await navigator.clipboard.writeText(text); toast('คัดลอกแล้ว วางในแชทได้เลย'); } } catch (e) {}
+}
+
 /* ----- จัดการกลุ่ม ----- */
 function groupSheet() {
   S.sheetMode = 'group'; const g = group();
@@ -1330,7 +1561,7 @@ function groupSheet() {
 $('#sheetX').onclick = closeSheet;
 $('#sheet .dim').onclick = closeSheet;
 $('#viewer').onclick = () => $('#viewer').classList.remove('on');
-$('#fab').onclick = () => S.view === 'plan' ? planForm(null) : placeForm(null);
+$('#fab').onclick = () => S.view === 'plan' ? (S.planTab === 'bills' ? billForm(null) : planForm(null)) : placeForm(null);
 $('#grpBtn').onclick = groupSheet;
 $('#q').addEventListener('input', e => { S.q = e.target.value; S.mapFitted = false; render(); });
 $('#fCuisineSel').onchange = e => { S.fCuisine = e.target.value; S.mapFitted = false; render(); };
