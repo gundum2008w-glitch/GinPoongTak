@@ -261,7 +261,7 @@ legend{font-weight:700;padding:0 6px}
 <script type="module">
 /* ============ เวอร์ชัน ============ */
 // เปลี่ยนเลขนี้ทุกครั้งที่อัปโหลด index.html ใหม่ — แอปของทุกคนจะเห็นแจ้งเตือนและอัปเดตเอง
-const APP_VERSION = '1.4.3';
+const APP_VERSION = '1.4.4';
 const APP_DATE = '18 ธ.ค. 2026';
 
 /* ============ ตั้งค่า Firebase (ว่าง = โหมดทดลอง) ============ */
@@ -295,6 +295,8 @@ const cuisOf = p => (p.cuisines && p.cuisines.length) ? p.cuisines : (p.cuisine 
 const cuisTxt = p => cuisOf(p).join(', ');
 const tagsHtml = p => cuisOf(p).map(c => `<span class="tag" style="--c:${cColor(c)}">${cEmoji(c)} ${esc(c)}</span>`).join(' ');
 const isDrinkPlace = p => cuisOf(p).some(c => cKind(c) === 'drink');
+// ไอคอนแทนรูปเมื่อร้านยังไม่มีรูป: ตามประเภทหลัก (ตัวแรก)
+const placeIcon = p => { const c = cuisOf(p)[0]; return !c ? '🍽️' : c === 'เบเกอรี่' ? '🥐' : cKind(c) === 'drink' ? '🧋' : '🍽️'; };
 const cEmoji = c => (CUISINES.find(x => x[0] === c) || [])[3] || '';
 const CUR = { CAD:'C$', THB:'฿', USD:'US$' };
 const cColor = c => (CUISINES.find(x => x[0] === c) || [0,'#495057'])[1];
@@ -721,7 +723,7 @@ function placeCard(p) {
   const r = ratingInfo(p), cover = coverOf(p.id), n = (S.byPlace[p.id] || []).length;
   const dist = S.myPos && hasLoc(p) ? km(S.myPos, p) : null;
   return `<article class="card" data-pid="${esc(p.id)}">
-    <div class="thumb" style="${cover ? `background-image:url('${cover}')` : ''}">${cover ? '' : '🍽️'}</div>
+    <div class="thumb" style="${cover ? `background-image:url('${cover}')` : ''}">${cover ? '' : placeIcon(p)}</div>
     <div class="info">
       <h3>${esc(p.name)}</h3>
       <div class="meta">${tagsHtml(p)}${p.city ? ' ' + esc(p.city) : ''}${dist != null ? ' · ' + fmtKm(dist) : ''}</div>
@@ -741,7 +743,7 @@ function renderDishes() {
     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   $('#vDishes').innerHTML = list.length ? `<div class="grid">${list.map(d => {
     const p = pn[d.placeId];
-    return `<figure class="tile" data-pid="${esc(p.id)}">${d.photo ? `<img src="${d.photo}" loading="lazy" alt="">` : '<div class="noimg">🍜</div>'}
+    return `<figure class="tile" data-pid="${esc(p.id)}">${d.photo ? `<img src="${d.photo}" loading="lazy" alt="">` : `<div class="noimg">${placeIcon(p) === '🍽️' ? '🍜' : placeIcon(p)}</div>`}
       <figcaption><b>${esc(d.name)}</b><span>${esc(p.name)}${d.price ? ' · ' + money(d.price, d.currency || p.currency) : ''}</span></figcaption></figure>`;
   }).join('')}</div>` : `<div class="empty"><div class="big">📸</div>${S.dishes.length ? 'ไม่เจอเมนูที่ค้นหา' : 'ยังไม่มีรูปเมนู'}</div>`;
 }
@@ -902,7 +904,7 @@ function openPlace(pid) {
   const g = group(), raters = Object.entries(p.ratings || {}).filter(([, v]) => v > 0).map(([u, v]) => `${esc(g?.memberNames?.[u] || '?')} ${v}★`).join(', ');
   openSheet(`
     ${S.backPlan ? `<button class="btn sm" data-act="backplan" style="margin-bottom:6px">← กลับไปแผนกิน</button>` : ''}
-    <div class="hero" ${cover ? `style="background-image:url('${cover}')" data-img="1"` : ''}>${cover ? '' : '🍽️'}</div>
+    <div class="hero" ${cover ? `style="background-image:url('${cover}')" data-img="1"` : ''}>${cover ? '' : placeIcon(p)}</div>
     <h2>${esc(p.name)}</h2>
     <div class="meta">${tagsHtml(p)} ${esc(p.city || '')}${S.myPos && hasLoc(p) ? ' · ห่าง ' + fmtKm(km(S.myPos, p)) : ''}</div>
     <div class="statrow">
