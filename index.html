@@ -157,6 +157,18 @@ h3.sec{display:flex;justify-content:space-between;align-items:center;margin:18px
 .pick button{text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 10px}
 .pick button small{display:block;color:var(--muted);font-size:12px}
 .mealchk{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.cmbox{background:#fff;border-radius:12px;padding:10px;margin-bottom:10px}
+.cmbox select,.cmbox textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:16px;background:#fff;outline:none}
+.cmbox textarea{margin-top:6px;resize:vertical}.cmbox textarea:focus{border-color:var(--acc)}
+.cmrow{display:flex;align-items:center;gap:8px;margin-top:6px}
+.cmrow .stars button{font-size:22px}
+.cm{background:#fff;border-radius:12px;padding:9px 12px;margin-bottom:8px}
+.cmh{display:flex;align-items:center;gap:6px;font-size:14px;flex-wrap:wrap}
+.cmh .cmx{margin-left:auto;border:0;background:none;color:var(--muted);font-size:14px}
+.cmabout{display:inline-block;font-size:12px;background:var(--acc2);color:#a1460b;border-radius:6px;padding:0 6px;margin-top:3px}
+.cmt{white-space:pre-wrap;margin-top:3px;font-size:15px}
+.cmfilter{font-size:13px;color:var(--muted);margin:-2px 0 8px}
+.cmc{border:1px solid var(--line);background:#fff;border-radius:9px;padding:4px 7px;font-size:13px;flex:none}
 .strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
 .strip .ph{position:relative;flex:none}
 .strip img{width:96px;height:96px;object-fit:cover;border-radius:12px;display:block}
@@ -261,7 +273,7 @@ legend{font-weight:700;padding:0 6px}
 <script type="module">
 /* ============ เวอร์ชัน ============ */
 // เปลี่ยนเลขนี้ทุกครั้งที่อัปโหลด index.html ใหม่ — แอปของทุกคนจะเห็นแจ้งเตือนและอัปเดตเอง
-const APP_VERSION = '1.4.4';
+const APP_VERSION = '1.5.0';
 const APP_DATE = '18 ธ.ค. 2026';
 
 /* ============ ตั้งค่า Firebase (ว่าง = โหมดทดลอง) ============ */
@@ -343,13 +355,14 @@ class LocalStore {
   async setNick(gid, uid, nick) { const g = this.d.groups[gid]; if (g) { g.memberNames[uid] = nick; this.persist(); } }
   async nameTaken(name) { return Object.values(this.d.groups).some(g => normName(g.name) === normName(name)); }
   async claimName() {}
-  watch(gid, onP, onD, onPh, onPl, onLv, onBl) { const f = () => { onBl(Object.values((this.d.bills || {})[gid] || {}).map(x => JSON.parse(JSON.stringify(x)))); onLv(Object.values((this.d.live || {})[gid] || {})); onP(Object.values(this.d.places[gid] || {}).map(x => ({...x}))); onD(Object.values(this.d.dishes[gid] || {}));
+  watch(gid, onP, onD, onPh, onPl, onLv, onBl, onCm) { const f = () => { onCm(Object.values((this.d.comments || {})[gid] || {})); onBl(Object.values((this.d.bills || {})[gid] || {}).map(x => JSON.parse(JSON.stringify(x)))); onLv(Object.values((this.d.live || {})[gid] || {})); onP(Object.values(this.d.places[gid] || {}).map(x => ({...x}))); onD(Object.values(this.d.dishes[gid] || {}));
       onPh(Object.values((this.d.photos || {})[gid] || {})); onPl(Object.values((this.d.plans || {})[gid] || {}).map(x => JSON.parse(JSON.stringify(x)))); };
     this.ls.add(f); f(); return () => this.ls.delete(f); }
   async savePlace(gid, p) { const id = p.id || 'p_' + rid(10); this.d.places[gid][id] = { ...(this.d.places[gid][id] || {}), ...p, id }; this.persist(); return id; }
   async deletePlace(gid, pid) { delete this.d.places[gid][pid];
     for (const [k, v] of Object.entries(this.d.dishes[gid])) if (v.placeId === pid) delete this.d.dishes[gid][k];
-    for (const [k, v] of Object.entries((this.d.photos || {})[gid] || {})) if (v.placeId === pid) delete this.d.photos[gid][k]; this.persist(); }
+    for (const [k, v] of Object.entries((this.d.photos || {})[gid] || {})) if (v.placeId === pid) delete this.d.photos[gid][k];
+    for (const [k, v] of Object.entries((this.d.comments || {})[gid] || {})) if (v.placeId === pid) delete this.d.comments[gid][k]; this.persist(); }
   async saveDish(gid, d) { const id = d.id || 'd_' + rid(10); this.d.dishes[gid][id] = { ...(this.d.dishes[gid][id] || {}), ...d, id }; this.persist(); return id; }
   async savePlan(gid, pl) { const id = pl.id || 'n' + rid(10); const all = ((this.d.plans ||= {})[gid] ||= {});
     all[id] = { ...(all[id] || {}), ...pl, id }; this.persist(); return id; }
@@ -419,15 +432,16 @@ class FirebaseStore {
   async nameTaken(name) { try { return (await this.F.getDoc(this.ref('groupNames', normName(name)))).exists(); } catch (e) { return false; } }
   async claimName(name, gid) { try { const r = this.ref('groupNames', normName(name));
     if (!(await this.F.getDoc(r)).exists()) await this.F.setDoc(r, { gid, name }); } catch (e) {} }
-  watch(gid, onP, onD, onPh, onPl, onLv, onBl) {
+  watch(gid, onP, onD, onPh, onPl, onLv, onBl, onCm) {
     const { onSnapshot } = this.F, err = e => toast('โหลดข้อมูลไม่ได้: ' + (e.code || e.message));
+    const cm = onSnapshot(this.col('groups', gid, 'comments'), s => onCm(s.docs.map(d => ({ id: d.id, ...d.data() }))), err);
     const bl = onSnapshot(this.col('groups', gid, 'bills'), s => onBl(s.docs.map(d => ({ id: d.id, ...d.data() }))), err);
     const lv = onSnapshot(this.col('groups', gid, 'live'), s => onLv(s.docs.map(d => ({ uid: d.id, ...d.data() }))), () => {});
     const e2 = onSnapshot(this.col('groups', gid, 'plans'), s => onPl(s.docs.map(d => ({ id: d.id, ...d.data() }))), err);
     const c = onSnapshot(this.col('groups', gid, 'photos'), s => onPh(s.docs.map(d => ({ id: d.id, ...d.data() }))), err);
     const a = onSnapshot(this.col('groups', gid, 'places'), s => onP(s.docs.map(d => ({ id: d.id, ...d.data() }))), err);
     const b = onSnapshot(this.col('groups', gid, 'dishes'), s => onD(s.docs.map(d => ({ id: d.id, ...d.data() }))), err);
-    return () => { a(); b(); c(); e2(); lv(); bl(); };
+    return () => { a(); b(); c(); e2(); lv(); bl(); cm(); };
   }
   async savePlace(gid, p) {
     const id = p.id || this.F.doc(this.col('groups', gid, 'places')).id; const { id: _, ...data } = p;
@@ -438,6 +452,8 @@ class FirebaseStore {
     const s = await getDocs(query(this.col('groups', gid, 'dishes'), where('placeId', '==', pid)));
     const s2 = await getDocs(query(this.col('groups', gid, 'photos'), where('placeId', '==', pid)));
     await Promise.all([...s.docs, ...s2.docs].map(d => deleteDoc(d.ref)));
+    try { const s3 = await getDocs(query(this.col('groups', gid, 'comments'), where('placeId', '==', pid)));
+      await Promise.all(s3.docs.map(d => deleteDoc(d.ref))); } catch (e) {}
     await deleteDoc(this.ref('groups', gid, 'places', pid));
   }
   async saveDish(gid, d) {
@@ -469,7 +485,7 @@ const S = {
   mode: FIREBASE_CONFIG.apiKey ? 'cloud' : 'demo',
   user: null, nick: localStorage.getItem('aroi_nick') || '',
   groups: [], gid: localStorage.getItem('aroi_gid'),
-  places: [], dishes: [], photos: [], plans: [], live: [], bills: [], planTab: 'plans', byPlace: {}, photosByPlace: {},
+  places: [], dishes: [], photos: [], plans: [], live: [], bills: [], comments: [], cmByPlace: {}, planTab: 'plans', byPlace: {}, photosByPlace: {},
   view: 'places', q: '', fCuisine: '', fCity: '', sort: 'new',
   myPos: null, unsub: null, sheetMode: null, openPid: null, mapFitted: false
 };
@@ -650,14 +666,15 @@ function enter(gid) { $('#onboard').classList.remove('on'); $('#app').classList.
 /* ============ group / data ============ */
 function selectGroup(gid) {
   closeSheet(); S.gid = gid; localStorage.setItem('aroi_gid', gid);
-  if (S.unsub) S.unsub(); if (LIVE.watch != null) stopSharing(true); S.places = []; S.dishes = []; S.photos = []; S.plans = []; S.live = []; S.bills = []; S.mapFitted = false; S.fCity = ''; S.fCuisine = '';
+  if (S.unsub) S.unsub(); if (LIVE.watch != null) stopSharing(true); S.places = []; S.dishes = []; S.photos = []; S.plans = []; S.live = []; S.bills = []; S.comments = []; S.mapFitted = false; S.fCity = ''; S.fCuisine = '';
   $('#grpName').textContent = group()?.name || '—';
   if (group()) store.claimName(group().name, gid);
   $('#demoBadge').classList.toggle('hide', S.mode !== 'demo');
-  S.unsub = store.watch(gid, ps => { S.places = ps; onData(); }, ds => { S.dishes = ds; onData(); }, fs => { S.photos = fs; onData(); }, pl => { S.plans = pl; onData(); }, lv => { S.live = lv; renderLive(); }, bl => { S.bills = bl; onData(); });
+  S.unsub = store.watch(gid, ps => { S.places = ps; onData(); }, ds => { S.dishes = ds; onData(); }, fs => { S.photos = fs; onData(); }, pl => { S.plans = pl; onData(); }, lv => { S.live = lv; renderLive(); }, bl => { S.bills = bl; onData(); }, cm => { S.comments = cm; onData(); });
 }
 function onData() {
-  S.byPlace = {}; S.photosByPlace = {};
+  S.byPlace = {}; S.photosByPlace = {}; S.cmByPlace = {};
+  for (const c of [...S.comments].sort((a, b) => (b.at || 0) - (a.at || 0))) (S.cmByPlace[c.placeId] ||= []).push(c);
   for (const f of [...S.photos].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))) (S.photosByPlace[f.placeId] ||= []).push(f);
   for (const d of [...S.dishes].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))) (S.byPlace[d.placeId] ||= []).push(d);
   fillFilterOptions(); render();
@@ -669,6 +686,7 @@ function onData() {
     const sc = $('#sheet .panel').scrollTop;
     if (S.plans.some(x => x.id === S.openPlan)) { openPlan(S.openPlan); $('#sheet .panel').scrollTop = sc; } else closeSheet();
   }
+  if (S.sheetMode === 'place' && document.activeElement?.id === 'cmText') { S.pendingPlaceRender = true; return; }
   if (S.sheetMode === 'place') {
     const sc = $('#sheet .panel').scrollTop;
     if (S.places.some(p => p.id === S.openPid)) { openPlace(S.openPid); $('#sheet .panel').scrollTop = sc; } else closeSheet();
@@ -728,7 +746,7 @@ function placeCard(p) {
       <h3>${esc(p.name)}</h3>
       <div class="meta">${tagsHtml(p)}${p.city ? ' ' + esc(p.city) : ''}${dist != null ? ' · ' + fmtKm(dist) : ''}</div>
       <div class="meta">${r.n ? `<b class="star">★ ${r.avg.toFixed(1)}</b> (${r.n})` : 'ยังไม่มีดาว'}${p.pricePerHead ? ` · ~${money(p.pricePerHead, p.currency)}/หัว` : ''}</div>
-      <div class="by">แนะนำโดย ${esc(p.addedByName || '?')} · ${n} เมนู</div>
+      <div class="by">แนะนำโดย ${esc(p.addedByName || '?')} · ${n} เมนู${(S.cmByPlace[p.id] || []).length ? ` · 💬 ${S.cmByPlace[p.id].length}` : ''}</div>
     </div></article>`;
 }
 function renderPlaces() {
@@ -899,7 +917,9 @@ function viewImg(src) { const v = $('#viewer'); v.querySelector('img').src = src
 /* ----- รายละเอียดร้าน ----- */
 function openPlace(pid) {
   const p = S.places.find(x => x.id === pid); if (!p) return;
+  if (S.openPid !== pid) { S.cmFilter = null; S.cmDraft = ''; S.cmStars = 0; }
   S.sheetMode = 'place'; S.openPid = pid;
+  const cms = S.cmByPlace[pid] || [];
   const ds = S.byPlace[pid] || [], phs = S.photosByPlace[pid] || [], r = ratingInfo(p), mine = (p.ratings || {})[S.user.uid] || 0, cover = coverOf(pid);
   const g = group(), raters = Object.entries(p.ratings || {}).filter(([, v]) => v > 0).map(([u, v]) => `${esc(g?.memberNames?.[u] || '?')} ${v}★`).join(', ');
   openSheet(`
@@ -930,10 +950,44 @@ function openPlace(pid) {
     <h3 class="sec">เมนูเด็ด <button class="btn sm" data-act="adddish">+ เพิ่มเมนู</button></h3>
     ${ds.length ? ds.map(d => `<div class="dish">${d.photo ? `<img src="${d.photo}" data-img="1" alt="">` : `<div class="ni addimg" data-edit-dish="${esc(d.id)}">📷<small>เพิ่มรูป</small></div>`}
       <div class="dn" data-edit-dish="${esc(d.id)}"><b>${esc(d.name)} <span class="muted" style="font-weight:400;font-size:12px">✏️</span></b><small>${d.price ? money(d.price, d.currency || p.currency) + ' · ' : ''}โดย ${esc(d.addedByName || '?')}</small></div>
+      <button class="cmc" data-cmdish="${esc(d.id)}">💬 ${cms.filter(c => c.dishId === d.id).length || ''}</button>
       <button class="rm" data-del-dish="${esc(d.id)}" aria-label="ลบ">🗑</button></div>`).join('') : '<p class="muted">ยังไม่มีเมนู — เพิ่มรูปเมนูเด็ดให้เพื่อนดูหน่อย</p>'}
+    <h3 class="sec" id="cmSec">💬 รีวิวจากเพื่อน <span class="muted" style="font-size:13px;font-weight:400">${cms.length} รีวิว</span></h3>
+    <div class="cmbox">
+      <select id="cmAbout"><option value="">🏠 ทั้งร้าน</option>${ds.map(d => `<option value="${esc(d.id)}" ${S.cmFilter === d.id ? 'selected' : ''}>🍽️ ${esc(d.name)}</option>`).join('')}</select>
+      <textarea id="cmText" rows="2" maxlength="600" placeholder="เขียนรีวิว / ฟีดแบ็ก เช่น น้ำซุปเข้มข้น แต่รอคิวนาน">${esc(S.cmDraft || '')}</textarea>
+      <div class="cmrow">${stars(S.cmStars || 0, 'cmStar')}<span class="muted" style="font-size:12px;flex:1">ดาว (ไม่ใส่ก็ได้)</span><button class="btn primary sm" id="cmSend">ส่ง</button></div>
+    </div>
+    ${S.cmFilter && ds.some(d => d.id === S.cmFilter) ? `<div class="cmfilter">แสดงเฉพาะรีวิวของ <b>${esc(ds.find(d => d.id === S.cmFilter).name)}</b> · <a href="#" id="cmAll">ดูทั้งหมด</a></div>` : ''}
+    ${(() => { const list = cms.filter(c => !S.cmFilter || c.dishId === S.cmFilter);
+      return list.length ? list.map(c => { const dn = c.dishId && ds.find(d => d.id === c.dishId);
+        return `<div class="cm"><div class="cmh"><b>${esc(c.byName || '?')}</b>${c.stars ? ` <span class="star">${'★'.repeat(c.stars)}</span>` : ''}
+          <span class="muted">· ${agoTxt(c.at)}</span>${c.by === S.user.uid ? `<button class="cmx" data-delcm="${esc(c.id)}" aria-label="ลบ">✕</button>` : ''}</div>
+          ${dn ? `<div class="cmabout">🍽️ ${esc(dn.name)}</div>` : c.dishId ? '<div class="cmabout">🍽️ (เมนูถูกลบแล้ว)</div>' : ''}
+          <div class="cmt">${esc(c.text)}</div></div>`; }).join('')
+        : '<p class="muted">ยังไม่มีรีวิว — เป็นคนแรกที่บอกเพื่อนว่าอร่อยไหม</p>'; })()}
     <button class="btn danger ghost block" data-act="del">ลบร้านนี้</button>`,
   body => {
-    bindStars(body, async (_, v) => { try { await store.rate(S.gid, pid, S.user.uid, v); } catch (e) { toast('ให้ดาวไม่สำเร็จ: ' + e.message); } });
+    bindStars(body, async (name, v) => {
+      if (name === 'cmStar') { S.cmStars = v; return; }
+      try { await store.rate(S.gid, pid, S.user.uid, v); } catch (e) { toast('ให้ดาวไม่สำเร็จ: ' + e.message); } });
+    const cmText = body.querySelector('#cmText');
+    cmText.addEventListener('input', () => S.cmDraft = cmText.value);
+    cmText.addEventListener('blur', () => { if (S.pendingPlaceRender) { S.pendingPlaceRender = false; setTimeout(() => { if (S.sheetMode === 'place' && document.activeElement?.id !== 'cmText') onData(); }, 300); } });
+    body.querySelector('#cmSend').onclick = async () => {
+      const text = cmText.value.trim(); if (!text) return toast('พิมพ์รีวิวก่อน');
+      const btn = body.querySelector('#cmSend'); btn.disabled = true;
+      try {
+        await store.save(S.gid, 'comments', { placeId: pid, dishId: body.querySelector('#cmAbout').value || null, text, stars: S.cmStars || 0,
+          by: S.user.uid, byName: S.nick, at: Date.now() });
+        S.cmDraft = ''; S.cmStars = 0; cmText.value = ''; cmText.blur(); toast('ส่งรีวิวแล้ว'); S.pendingPlaceRender = false; onData();
+      } catch (e) { toast('ส่งไม่สำเร็จ: ' + e.message); btn.disabled = false; }
+    };
+    if (body.querySelector('#cmAll')) body.querySelector('#cmAll').onclick = e => { e.preventDefault(); S.cmFilter = null; openPlace(pid); };
+    body.querySelectorAll('[data-cmdish]').forEach(b => b.onclick = () => { S.cmFilter = b.dataset.cmdish; openPlace(pid);
+      setTimeout(() => $('#cmSec')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); });
+    body.querySelectorAll('[data-delcm]').forEach(b => b.onclick = async () => { if (!confirm('ลบรีวิวนี้?')) return;
+      try { await store.del(S.gid, 'comments', b.dataset.delcm); } catch (e) { toast('ลบไม่สำเร็จ: ' + e.message); } });
     body.querySelectorAll('[data-img]').forEach(el => el.onclick = () => viewImg(el.tagName === 'IMG' ? el.src : cover));
     body.querySelector('[data-act=edit]').onclick = () => placeForm(p);
     if (body.querySelector('[data-act=backplan]')) body.querySelector('[data-act=backplan]').onclick = () => openPlan(S.backPlan);
